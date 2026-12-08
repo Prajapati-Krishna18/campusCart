@@ -86,7 +86,7 @@ export async function POST(request: Request) {
     const favorite = await Favorite.findOneAndUpdate(
       { clientId, productId: product._id },
       { clientId, productId: product._id },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     return NextResponse.json(

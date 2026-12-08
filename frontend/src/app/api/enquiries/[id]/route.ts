@@ -80,7 +80,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
     const enquiry = await Enquiry.findByIdAndUpdate(
       id,
       { status },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!enquiry) {

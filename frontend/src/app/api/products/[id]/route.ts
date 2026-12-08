@@ -152,7 +152,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
     await connectDB();
 
     const product = await Product.findByIdAndUpdate(id, updates, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
 
