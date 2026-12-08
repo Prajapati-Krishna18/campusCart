@@ -15,6 +15,7 @@ import {
   Laptop,
   Leaf,
   Menu,
+  Package,
   Recycle,
   Search,
   ShieldCheck,
@@ -24,7 +25,8 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { Product } from "@/types/product";
 
 const categories = [
   { name: "Books", icon: BookOpen, count: "120+ items" },
@@ -34,49 +36,6 @@ const categories = [
   { name: "Stationery", icon: BookOpen, count: "60+ items" },
   { name: "Gaming", icon: Gamepad2, count: "25+ items" },
   { name: "Bikes", icon: Bike, count: "18+ items" },
-];
-
-const products = [
-  {
-    id: 1,
-    name: "HP Laptop (i5, 8GB RAM)",
-    price: "₹22,000",
-    category: "Laptops",
-    condition: "Like New",
-    status: "Available",
-    image:
-      "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=700&q=85",
-  },
-  {
-    id: 2,
-    name: "Engineering Books Set",
-    price: "₹1,200",
-    category: "Books",
-    condition: "Good",
-    status: "Available",
-    image:
-      "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=700&q=85",
-  },
-  {
-    id: 3,
-    name: "Wireless Headphones",
-    price: "₹2,499",
-    category: "Accessories",
-    condition: "Like New",
-    status: "Reserved",
-    image:
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700&q=85",
-  },
-  {
-    id: 4,
-    name: "Study Table & Chair",
-    price: "₹1,800",
-    category: "Furniture",
-    condition: "Good",
-    status: "Available",
-    image:
-      "https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=700&q=85",
-  },
 ];
 
 const steps = [
@@ -154,9 +113,29 @@ function SectionHeading({
 
 export default function Home() {
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [favorites, setFavorites] = useState<number[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
 
-  const toggleFavorite = (id: number) => {
+  useEffect(() => {
+    async function fetchLatestProducts() {
+      try {
+        const response = await fetch("/api/products");
+        if (response.ok) {
+          const data = await response.json();
+          setProducts((data.products || []).slice(0, 4));
+        }
+      } catch {
+        // Keep empty list if request fails
+      } finally {
+        setLoadingProducts(false);
+      }
+    }
+
+    fetchLatestProducts();
+  }, []);
+
+  const toggleFavorite = (id: string) => {
     setFavorites((current) =>
       current.includes(id)
         ? current.filter((item) => item !== id)
@@ -414,72 +393,102 @@ export default function Home() {
           href="/products"
         />
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {products.map((product) => (
-            <div
-              key={product.id}
-              className="group overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-xl"
-            >
-              <div className="relative h-56 overflow-hidden bg-gray-100">
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                />
+        {loadingProducts ? (
+          <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-gray-100 bg-white">
+            <p className="text-sm font-semibold text-gray-500">
+              Loading latest listings...
+            </p>
+          </div>
+        ) : products.length > 0 ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {products.map((product) => (
+              <div
+                key={product._id}
+                className="group overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-xl"
+              >
+                <div className="relative h-56 overflow-hidden bg-gray-100">
+                  {product.image ? (
+                    <img
+                      src={product.image}
+                      alt={product.title}
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-gray-300">
+                      <Package size={40} />
+                    </div>
+                  )}
 
-                <span
-                  className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-bold ${product.status === "Available"
-                      ? "bg-green-100 text-green-800"
-                      : "bg-yellow-100 text-yellow-800"
-                    }`}
-                >
-                  {product.status}
-                </span>
-
-                <button
-                  onClick={() => toggleFavorite(product.id)}
-                  aria-label="Add to favorites"
-                  className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md transition hover:scale-110"
-                >
-                  <Heart
-                    size={19}
-                    fill={favorites.includes(product.id) ? "black" : "none"}
-                    className={
-                      favorites.includes(product.id)
-                        ? "text-black"
-                        : "text-gray-700"
-                    }
-                  />
-                </button>
-              </div>
-
-              <div className="p-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  {product.category} · {product.condition}
-                </p>
-
-                <h3 className="mt-2 line-clamp-1 text-base font-bold">
-                  {product.name}
-                </h3>
-
-                <p className="mt-3 text-xl font-black">{product.price}</p>
-
-                <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
-                  <span className="text-xs text-gray-500">
-                    Campus location
-                  </span>
-                  <Link
-                    href={`/products/${product.id}`}
-                    className="flex items-center gap-1 text-xs font-bold"
+                  <span
+                    className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-bold ${product.status === "Available"
+                        ? "bg-green-100 text-green-800"
+                        : product.status === "Reserved"
+                          ? "bg-yellow-100 text-yellow-800"
+                          : "bg-gray-200 text-gray-700"
+                      }`}
                   >
-                    View Details
-                    <ChevronRight size={15} />
-                  </Link>
+                    {product.status}
+                  </span>
+
+                  <button
+                    onClick={() => toggleFavorite(product._id)}
+                    aria-label="Add to favorites"
+                    className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md transition hover:scale-110"
+                  >
+                    <Heart
+                      size={19}
+                      fill={favorites.includes(product._id) ? "black" : "none"}
+                      className={
+                        favorites.includes(product._id)
+                          ? "text-black"
+                          : "text-gray-700"
+                      }
+                    />
+                  </button>
+                </div>
+
+                <div className="p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    {product.category} · {product.condition}
+                  </p>
+
+                  <h3 className="mt-2 line-clamp-1 text-base font-bold">
+                    {product.title}
+                  </h3>
+
+                  <p className="mt-3 text-xl font-black">
+                    ₹{product.price.toLocaleString("en-IN")}
+                  </p>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
+                    <span className="text-xs text-gray-500">
+                      Campus location
+                    </span>
+                    <Link
+                      href={`/products/${product._id}`}
+                      className="flex items-center gap-1 text-xs font-bold"
+                    >
+                      View Details
+                      <ChevronRight size={15} />
+                    </Link>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-white p-6 text-center">
+            <p className="text-sm font-semibold text-gray-500">
+              No products listed yet. Be the first to sell an item!
+            </p>
+            <Link
+              href="/sell"
+              className="mt-4 rounded-xl bg-black px-5 py-3 text-xs font-bold text-white hover:bg-gray-800"
+            >
+              + Sell Item
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* HOW IT WORKS */}

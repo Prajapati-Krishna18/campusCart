@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     ShoppingCart,
     LayoutDashboard,
@@ -21,85 +21,47 @@ import {
     X,
     ArrowRight,
     TrendingUp,
-    MoreVertical,
 } from "lucide-react";
-
-// PRODUCT TYPE
-type Product = {
-    id: number;
-    name: string;
-    category: string;
-    price: number;
-    condition: string;
-    status: "Available" | "Reserved" | "Sold";
-    image: string;
-    seller: string;
-    location: string;
-};
-
-// TEMPORARY PRODUCT DATA
-const initialProducts: Product[] = [
-    {
-        id: 1,
-        name: "HP Laptop (i5, 8GB RAM)",
-        category: "Laptops",
-        price: 22000,
-        condition: "Like New",
-        status: "Available",
-        seller: "Rahul Patel",
-        location: "Campus",
-        image:
-            "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&q=85",
-    },
-    {
-        id: 2,
-        name: "Engineering Books Set",
-        category: "Books",
-        price: 1200,
-        condition: "Good",
-        status: "Reserved",
-        seller: "Rahul Patel",
-        location: "Campus",
-        image:
-            "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500&q=85",
-    },
-    {
-        id: 3,
-        name: "Wireless Headphones",
-        category: "Accessories",
-        price: 2499,
-        condition: "Like New",
-        status: "Available",
-        seller: "Rahul Patel",
-        location: "Campus",
-        image:
-            "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=85",
-    },
-    {
-        id: 4,
-        name: "Study Table & Chair",
-        category: "Furniture",
-        price: 1800,
-        condition: "Good",
-        status: "Sold",
-        seller: "Rahul Patel",
-        location: "Campus",
-        image:
-            "https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=500&q=85",
-    },
-];
+import type { Product } from "@/types/product";
 
 export default function DashboardPage() {
-    const [products, setProducts] = useState<Product[]>(initialProducts);
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("All");
     const [mobileMenu, setMobileMenu] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const [editingProduct, setEditingProduct] =
         useState<Product | null>(null);
 
     const [deleteProductId, setDeleteProductId] =
-        useState<number | null>(null);
+        useState<string | null>(null);
+
+    useEffect(() => {
+        async function fetchProducts() {
+            try {
+                const response = await fetch("/api/products");
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Failed to load products");
+                }
+
+                setProducts(data.products || []);
+            } catch (err) {
+                setError(
+                    err instanceof Error ? err.message : "Failed to load products"
+                );
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        fetchProducts();
+    }, []);
 
     // DASHBOARD COUNTS
     const totalProducts = products.length;
@@ -118,7 +80,7 @@ export default function DashboardPage() {
 
     // FILTER PRODUCTS
     const filteredProducts = products.filter((product) => {
-        const matchesSearch = product.name
+        const matchesSearch = product.title
             .toLowerCase()
             .includes(search.toLowerCase());
 
@@ -129,43 +91,110 @@ export default function DashboardPage() {
     });
 
     // UPDATE PRODUCT
-    const handleUpdate = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         if (!editingProduct) return;
+        setIsSaving(true);
+        setError("");
 
-        setProducts(
-            products.map((product) =>
-                product.id === editingProduct.id
-                    ? editingProduct
-                    : product
-            )
-        );
+        try {
+            const response = await fetch(`/api/products/${editingProduct._id}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    title: editingProduct.title,
+                    category: editingProduct.category,
+                    price: editingProduct.price,
+                    condition: editingProduct.condition,
+                    status: editingProduct.status,
+                }),
+            });
 
-        setEditingProduct(null);
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to update product");
+            }
+
+            setProducts(
+                products.map((product) =>
+                    product._id === editingProduct._id ? data.product : product
+                )
+            );
+            setEditingProduct(null);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to update product"
+            );
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     // DELETE PRODUCT
-    const handleDelete = () => {
+    const handleDelete = async () => {
         if (deleteProductId === null) return;
+        setIsDeleting(true);
+        setError("");
 
-        setProducts(
-            products.filter((product) => product.id !== deleteProductId)
-        );
+        try {
+            const response = await fetch(`/api/products/${deleteProductId}`, {
+                method: "DELETE",
+            });
 
-        setDeleteProductId(null);
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to delete product");
+            }
+
+            setProducts(
+                products.filter((product) => product._id !== deleteProductId)
+            );
+            setDeleteProductId(null);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to delete product"
+            );
+        } finally {
+            setIsDeleting(false);
+        }
     };
 
     // UPDATE PRODUCT STATUS
-    const handleStatusChange = (
-        id: number,
+    const handleStatusChange = async (
+        id: string,
         status: Product["status"]
     ) => {
-        setProducts(
-            products.map((product) =>
-                product.id === id ? { ...product, status } : product
-            )
-        );
+        setError("");
+        try {
+            const response = await fetch(`/api/products/${id}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ status }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to update status");
+            }
+
+            setProducts(
+                products.map((product) =>
+                    product._id === id ? data.product : product
+                )
+            );
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to update status"
+            );
+        }
     };
 
     return (
@@ -512,23 +541,41 @@ export default function DashboardPage() {
                         </div>
 
                         {/* PRODUCT LIST */}
+                        {error && (
+                            <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-600">
+                                {error}
+                            </div>
+                        )}
+
                         <div className="mt-5 space-y-4">
 
-                            {filteredProducts.length > 0 ? (
+                            {loading ? (
+                                <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-gray-100 bg-white p-6 text-center">
+                                    <p className="text-sm font-semibold text-gray-500">
+                                        Loading products...
+                                    </p>
+                                </div>
+                            ) : filteredProducts.length > 0 ? (
                                 filteredProducts.map((product) => (
                                     <article
-                                        key={product.id}
+                                        key={product._id}
                                         className="min-w-0 rounded-2xl border border-gray-100 bg-white p-4 transition hover:shadow-md sm:p-5"
                                     >
                                         <div className="flex min-w-0 flex-col gap-4 sm:flex-row">
 
                                             {/* IMAGE */}
                                             <div className="h-48 w-full shrink-0 overflow-hidden rounded-xl bg-gray-100 sm:h-32 sm:w-36">
-                                                <img
-                                                    src={product.image}
-                                                    alt={product.name}
-                                                    className="h-full w-full object-cover"
-                                                />
+                                                {product.image ? (
+                                                    <img
+                                                        src={product.image}
+                                                        alt={product.title}
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="flex h-full w-full items-center justify-center text-gray-300">
+                                                        <Package size={32} />
+                                                    </div>
+                                                )}
                                             </div>
 
                                             {/* DETAILS */}
@@ -541,12 +588,12 @@ export default function DashboardPage() {
                                                         </p>
 
                                                         <h3 className="mt-2 break-words text-base font-black sm:text-lg">
-                                                            {product.name}
+                                                            {product.title}
                                                         </h3>
 
                                                         <p className="mt-2 flex items-center gap-2 text-xs text-gray-500">
                                                             <MapPin size={13} />
-                                                            {product.location}
+                                                            {product.sellerName}
                                                             <span>•</span>
                                                             {product.condition}
                                                         </p>
@@ -575,7 +622,7 @@ export default function DashboardPage() {
                                                 <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
 
                                                     <Link
-                                                        href={`/products/${product.id}`}
+                                                        href={`/products/${product._id}`}
                                                         className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2.5 text-xs font-bold transition hover:border-black sm:flex-none"
                                                     >
                                                         <Eye size={15} />
@@ -591,7 +638,7 @@ export default function DashboardPage() {
                                                     </button>
 
                                                     <button
-                                                        onClick={() => setDeleteProductId(product.id)}
+                                                        onClick={() => setDeleteProductId(product._id)}
                                                         className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2.5 text-xs font-bold text-red-600 transition hover:border-red-300 hover:bg-red-50 sm:flex-none"
                                                     >
                                                         <Trash2 size={15} />
@@ -602,11 +649,11 @@ export default function DashboardPage() {
                                                         value={product.status}
                                                         onChange={(e) =>
                                                             handleStatusChange(
-                                                                product.id,
+                                                                product._id,
                                                                 e.target.value as Product["status"]
                                                             )
                                                         }
-                                                        aria-label={`Change status for ${product.name}`}
+                                                        aria-label={`Change status for ${product.title}`}
                                                         className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2.5 text-xs font-semibold outline-none sm:ml-auto sm:w-auto"
                                                     >
                                                         <option value="Available">Available</option>
@@ -707,11 +754,11 @@ export default function DashboardPage() {
                                 <input
                                     type="text"
                                     required
-                                    value={editingProduct.name}
+                                    value={editingProduct.title}
                                     onChange={(e) =>
                                         setEditingProduct({
                                             ...editingProduct,
-                                            name: e.target.value,
+                                            title: e.target.value,
                                         })
                                     }
                                     className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-black"
@@ -780,7 +827,7 @@ export default function DashboardPage() {
                                     onChange={(e) =>
                                         setEditingProduct({
                                             ...editingProduct,
-                                            condition: e.target.value,
+                                            condition: e.target.value as Product["condition"],
                                         })
                                     }
                                     className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-black"
@@ -823,9 +870,10 @@ export default function DashboardPage() {
 
                                 <button
                                     type="submit"
-                                    className="flex-1 rounded-xl bg-black py-3.5 text-sm font-bold text-white hover:bg-gray-800"
+                                    disabled={isSaving}
+                                    className="flex-1 rounded-xl bg-black py-3.5 text-sm font-bold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-400"
                                 >
-                                    Save Changes
+                                    {isSaving ? "Saving..." : "Save Changes"}
                                 </button>
                             </div>
 
@@ -850,7 +898,7 @@ export default function DashboardPage() {
 
                         <p className="mt-3 text-sm leading-6 text-gray-500">
                             Are you sure you want to delete this listing? This action
-                            cannot be undone in this demo.
+                            cannot be undone.
                         </p>
 
                         <div className="mt-7 flex gap-3">
@@ -863,9 +911,10 @@ export default function DashboardPage() {
 
                             <button
                                 onClick={handleDelete}
-                                className="flex-1 rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700"
+                                disabled={isDeleting}
+                                className="flex-1 rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-300"
                             >
-                                Delete
+                                {isDeleting ? "Deleting..." : "Delete"}
                             </button>
                         </div>
 

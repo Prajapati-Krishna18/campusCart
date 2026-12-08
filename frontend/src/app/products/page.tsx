@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Search,
     Heart,
@@ -15,97 +15,7 @@ import {
     ShoppingCart,
     Menu,
 } from "lucide-react";
-
-const products = [
-    {
-        id: 1,
-        name: "HP Laptop (i5, 8GB RAM)",
-        category: "Laptops",
-        price: 22000,
-        condition: "Like New",
-        status: "Available",
-        seller: "Rahul Patel",
-        image:
-            "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=700&q=85",
-    },
-    {
-        id: 2,
-        name: "Engineering Books Set",
-        category: "Books",
-        price: 1200,
-        condition: "Good",
-        status: "Available",
-        seller: "Amit Shah",
-        image:
-            "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=700&q=85",
-    },
-    {
-        id: 3,
-        name: "Wireless Headphones",
-        category: "Accessories",
-        price: 2499,
-        condition: "Like New",
-        status: "Reserved",
-        seller: "Priya Mehta",
-        image:
-            "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700&q=85",
-    },
-    {
-        id: 4,
-        name: "Study Table & Chair",
-        category: "Furniture",
-        price: 1800,
-        condition: "Good",
-        status: "Available",
-        seller: "Karan Joshi",
-        image:
-            "https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=700&q=85",
-    },
-    {
-        id: 5,
-        name: "Gaming Controller",
-        category: "Gaming",
-        price: 1500,
-        condition: "Like New",
-        status: "Available",
-        seller: "Dev Patel",
-        image:
-            "https://images.unsplash.com/photo-1593118247619-e2d6f056869e?w=700&q=85",
-    },
-    {
-        id: 6,
-        name: "Classic Study Books",
-        category: "Books",
-        price: 650,
-        condition: "Used",
-        status: "Available",
-        seller: "Neha Shah",
-        image:
-            "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=700&q=85",
-    },
-    {
-        id: 7,
-        name: "Laptop Accessories",
-        category: "Accessories",
-        price: 899,
-        condition: "Good",
-        status: "Reserved",
-        seller: "Jay Patel",
-        image:
-            "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=700&q=85",
-    },
-    {
-        id: 8,
-        name: "Office Chair",
-        category: "Furniture",
-        price: 2500,
-        condition: "Like New",
-        status: "Available",
-        seller: "Meet Shah",
-        image:
-            "https://images.unsplash.com/photo-1505797149-43b0069ec26b?w=700&q=85",
-    },
-];
+import type { Product } from "@/types/product";
 
 const categories = [
     "All",
@@ -121,16 +31,42 @@ const categories = [
 const conditions = ["All", "Like New", "Good", "Used"];
 
 export default function ProductsPage() {
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("All");
     const [condition, setCondition] = useState("All");
     const [sort, setSort] = useState("newest");
-    const [favorites, setFavorites] = useState<number[]>([]);
+    const [favorites, setFavorites] = useState<string[]>([]);
     const [showFilters, setShowFilters] = useState(false);
     const [mobileMenu, setMobileMenu] = useState(false);
 
+    useEffect(() => {
+        async function fetchProducts() {
+            try {
+                const response = await fetch("/api/products");
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Failed to load products");
+                }
+
+                setProducts(data.products || []);
+            } catch (err) {
+                setError(
+                    err instanceof Error ? err.message : "Failed to load products"
+                );
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        fetchProducts();
+    }, []);
+
     // Add or remove a product from favorites
-    const toggleFavorite = (id: number) => {
+    const toggleFavorite = (id: string) => {
         if (favorites.includes(id)) {
             setFavorites(favorites.filter((item) => item !== id));
         } else {
@@ -142,7 +78,7 @@ export default function ProductsPage() {
     const filteredProducts = products
         .filter((product) => {
             const matchesSearch =
-                product.name.toLowerCase().includes(search.toLowerCase()) ||
+                product.title.toLowerCase().includes(search.toLowerCase()) ||
                 product.category.toLowerCase().includes(search.toLowerCase());
 
             const matchesCategory =
@@ -156,7 +92,9 @@ export default function ProductsPage() {
         .sort((a, b) => {
             if (sort === "low") return a.price - b.price;
             if (sort === "high") return b.price - a.price;
-            return b.id - a.id;
+            return (
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
         });
 
     // Reset all filters
@@ -264,7 +202,7 @@ export default function ProductsPage() {
                     <div className="grid w-full grid-cols-2 gap-3 sm:max-w-[300px]">
                         <div className="rounded-xl border border-gray-100 bg-white p-4">
                             <p className="text-2xl font-black">{products.length}</p>
-                            <p className="mt-1 text-xs text-gray-500">Sample Listings</p>
+                            <p className="mt-1 text-xs text-gray-500">Total Listings</p>
                         </div>
 
                         <div className="rounded-xl border border-gray-100 bg-white p-4">
@@ -457,42 +395,60 @@ export default function ProductsPage() {
                     </div>
 
                     {/* PRODUCT GRID */}
-                    {filteredProducts.length > 0 ? (
+                    {loading ? (
+                        <div className="flex min-h-[300px] w-full flex-col items-center justify-center rounded-2xl border border-gray-100 bg-white p-6 text-center">
+                            <p className="text-sm font-semibold text-gray-500">
+                                Loading products...
+                            </p>
+                        </div>
+                    ) : error ? (
+                        <div className="flex min-h-[300px] w-full flex-col items-center justify-center rounded-2xl border border-red-200 bg-white p-6 text-center">
+                            <p className="text-sm font-bold text-red-600">{error}</p>
+                        </div>
+                    ) : filteredProducts.length > 0 ? (
                         <div className="grid w-full min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                             {filteredProducts.map((product) => (
                                 <article
-                                    key={product.id}
+                                    key={product._id}
                                     className="group w-full min-w-0 overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-xl"
                                 >
                                     {/* PRODUCT IMAGE */}
                                     <div className="relative h-52 w-full overflow-hidden bg-gray-100 sm:h-48 lg:h-52">
-                                        <img
-                                            src={product.image}
-                                            alt={product.name}
-                                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                                        />
+                                        {product.image ? (
+                                            <img
+                                                src={product.image}
+                                                alt={product.title}
+                                                className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                            />
+                                        ) : (
+                                            <div className="flex h-full w-full items-center justify-center text-gray-300">
+                                                <ShoppingBag size={40} />
+                                            </div>
+                                        )}
 
                                         <span
                                             className={`absolute left-3 top-3 rounded-full px-3 py-1.5 text-[10px] font-bold sm:text-xs ${product.status === "Available"
                                                     ? "bg-green-100 text-green-800"
-                                                    : "bg-yellow-100 text-yellow-800"
+                                                    : product.status === "Reserved"
+                                                        ? "bg-yellow-100 text-yellow-800"
+                                                        : "bg-gray-200 text-gray-700"
                                                 }`}
                                         >
                                             {product.status}
                                         </span>
 
                                         <button
-                                            onClick={() => toggleFavorite(product.id)}
+                                            onClick={() => toggleFavorite(product._id)}
                                             aria-label="Toggle favorite"
                                             className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md transition hover:scale-110"
                                         >
                                             <Heart
                                                 size={18}
                                                 fill={
-                                                    favorites.includes(product.id) ? "black" : "none"
+                                                    favorites.includes(product._id) ? "black" : "none"
                                                 }
                                                 className={
-                                                    favorites.includes(product.id)
+                                                    favorites.includes(product._id)
                                                         ? "text-black"
                                                         : "text-gray-700"
                                                 }
@@ -513,7 +469,7 @@ export default function ProductsPage() {
                                         </div>
 
                                         <h3 className="mt-3 break-words text-base font-bold">
-                                            {product.name}
+                                            {product.title}
                                         </h3>
 
                                         <p className="mt-2 text-2xl font-black">
@@ -524,7 +480,7 @@ export default function ProductsPage() {
                                             <div className="min-w-0">
                                                 <p className="text-[10px] text-gray-400">Seller</p>
                                                 <p className="truncate text-xs font-semibold">
-                                                    {product.seller}
+                                                    {product.sellerName}
                                                 </p>
                                             </div>
 
@@ -536,7 +492,7 @@ export default function ProductsPage() {
 
                                         {/* VIEW DETAILS BUTTON */}
                                         <Link
-                                            href={`/products/${product.id}`}
+                                            href={`/products/${product._id}`}
                                             className="mt-5 flex w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-black px-3 py-3.5 text-sm font-bold text-white transition hover:bg-gray-800"
                                         >
                                             View Details

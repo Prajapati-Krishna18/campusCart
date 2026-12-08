@@ -14,6 +14,7 @@ import {
     Package,
     CheckCircle2,
     X,
+    Mail,
     Menu,
     IndianRupee,
     FileText,
@@ -29,10 +30,13 @@ export default function SellPage() {
         condition: "",
         image: "",
         seller: "",
+        sellerEmail: "",
         location: "",
     });
 
     const [submitted, setSubmitted] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState("");
     const [mobileMenu, setMobileMenu] = useState(false);
 
     // Update form values
@@ -50,10 +54,43 @@ export default function SellPage() {
     };
 
     // Submit product form
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        setError("");
+        setIsSubmitting(true);
 
-        setSubmitted(true);
+        try {
+            const response = await fetch("/api/products", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    title: formData.name,
+                    description: formData.description,
+                    category: formData.category,
+                    price: Number(formData.price),
+                    condition: formData.condition,
+                    image: formData.image,
+                    sellerName: formData.seller,
+                    sellerEmail: formData.sellerEmail,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to publish listing");
+            }
+
+            setSubmitted(true);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to publish listing"
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     // Reset form
@@ -66,9 +103,11 @@ export default function SellPage() {
             condition: "",
             image: "",
             seller: "",
+            sellerEmail: "",
             location: "",
         });
 
+        setError("");
         setSubmitted(false);
     };
 
@@ -207,8 +246,8 @@ export default function SellPage() {
                             </h2>
 
                             <p className="mt-3 max-w-md text-sm leading-7 text-gray-500">
-                                Your product information has been submitted successfully
-                                in this frontend demo. Database saving will be added later.
+                                Your product listing has been saved to the database and is
+                                now live on CampusCart.
                             </p>
 
                             <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
@@ -427,6 +466,23 @@ export default function SellPage() {
 
                                     <div>
                                         <label className="mb-3 flex items-center gap-2 text-sm font-bold">
+                                            <Mail size={17} />
+                                            Seller Email <span className="text-red-500">*</span>
+                                        </label>
+
+                                        <input
+                                            type="email"
+                                            name="sellerEmail"
+                                            value={formData.sellerEmail}
+                                            onChange={handleChange}
+                                            placeholder="Enter your email address"
+                                            required
+                                            className="w-full rounded-xl border border-gray-200 px-4 py-3.5 text-sm outline-none focus:border-black"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="mb-3 flex items-center gap-2 text-sm font-bold">
                                             <MapPin size={17} />
                                             Campus Location <span className="text-red-500">*</span>
                                         </label>
@@ -445,6 +501,12 @@ export default function SellPage() {
                                 </div>
                             </div>
 
+                            {error && (
+                                <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
+                                    {error}
+                                </p>
+                            )}
+
                             {/* FORM BUTTONS */}
                             <div className="flex flex-col gap-3 border-t border-gray-100 pt-6 sm:flex-row">
 
@@ -458,9 +520,10 @@ export default function SellPage() {
 
                                 <button
                                     type="submit"
-                                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-black px-6 py-4 text-sm font-bold text-white transition hover:bg-gray-800"
+                                    disabled={isSubmitting}
+                                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-black px-6 py-4 text-sm font-bold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-400"
                                 >
-                                    Publish Listing
+                                    {isSubmitting ? "Publishing..." : "Publish Listing"}
                                     <ArrowRight size={18} />
                                 </button>
 

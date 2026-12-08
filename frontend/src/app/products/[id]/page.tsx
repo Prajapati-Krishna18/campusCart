@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import {
     ArrowLeft,
     ArrowRight,
@@ -17,187 +17,82 @@ import {
     User,
     X,
 } from "lucide-react";
-
-// TEMPORARY PRODUCT DATA
-const products = [
-    {
-        id: 1,
-        name: "HP Laptop (i5, 8GB RAM)",
-        category: "Laptops",
-        price: 22000,
-        condition: "Like New",
-        status: "Available",
-        seller: "Rahul Patel",
-        location: "Campus",
-        description:
-            "A well-maintained HP laptop suitable for programming, college assignments, online classes and everyday student work. The laptop is in good working condition and has been carefully used.",
-        specifications: [
-            { label: "Brand", value: "HP" },
-            { label: "Processor", value: "Intel Core i5" },
-            { label: "RAM", value: "8GB" },
-            { label: "Condition", value: "Like New" },
-            { label: "Category", value: "Electronics" },
-        ],
-        image:
-            "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=1000&q=90",
-    },
-    {
-        id: 2,
-        name: "Engineering Books Set",
-        category: "Books",
-        price: 1200,
-        condition: "Good",
-        status: "Available",
-        seller: "Amit Shah",
-        location: "Campus",
-        description:
-            "A collection of useful engineering textbooks for college students. These books are suitable for semester preparation, assignments and regular study.",
-        specifications: [
-            { label: "Type", value: "Engineering Books" },
-            { label: "Quantity", value: "Multiple Books" },
-            { label: "Condition", value: "Good" },
-            { label: "Category", value: "Books" },
-        ],
-        image:
-            "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=1000&q=90",
-    },
-    {
-        id: 3,
-        name: "Wireless Headphones",
-        category: "Accessories",
-        price: 2499,
-        condition: "Like New",
-        status: "Reserved",
-        seller: "Priya Mehta",
-        location: "Campus",
-        description:
-            "Comfortable wireless headphones for music, online classes, meetings and entertainment. A useful accessory for everyday student life.",
-        specifications: [
-            { label: "Type", value: "Wireless" },
-            { label: "Connectivity", value: "Bluetooth" },
-            { label: "Condition", value: "Like New" },
-            { label: "Category", value: "Accessories" },
-        ],
-        image:
-            "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=1000&q=90",
-    },
-    {
-        id: 4,
-        name: "Study Table & Chair",
-        category: "Furniture",
-        price: 1800,
-        condition: "Good",
-        status: "Available",
-        seller: "Karan Joshi",
-        location: "Campus",
-        description:
-            "A practical study table and comfortable chair for students. Suitable for hostel rooms, home study spaces and everyday college work.",
-        specifications: [
-            { label: "Product", value: "Table and Chair" },
-            { label: "Material", value: "Wood and Metal" },
-            { label: "Condition", value: "Good" },
-            { label: "Category", value: "Furniture" },
-        ],
-        image:
-            "https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=1000&q=90",
-    },
-    {
-        id: 5,
-        name: "Gaming Controller",
-        category: "Gaming",
-        price: 1500,
-        condition: "Like New",
-        status: "Available",
-        seller: "Dev Patel",
-        location: "Campus",
-        description:
-            "A gaming controller in good working condition. Suitable for students who enjoy gaming during their free time.",
-        specifications: [
-            { label: "Type", value: "Gaming Controller" },
-            { label: "Condition", value: "Like New" },
-            { label: "Category", value: "Gaming" },
-        ],
-        image:
-            "https://images.unsplash.com/photo-1593118247619-e2d6f056869e?w=1000&q=90",
-    },
-    {
-        id: 6,
-        name: "Classic Study Books",
-        category: "Books",
-        price: 650,
-        condition: "Used",
-        status: "Available",
-        seller: "Neha Shah",
-        location: "Campus",
-        description:
-            "Useful second-hand study books for students looking for affordable learning materials.",
-        specifications: [
-            { label: "Type", value: "Study Books" },
-            { label: "Condition", value: "Used" },
-            { label: "Category", value: "Books" },
-        ],
-        image:
-            "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1000&q=90",
-    },
-    {
-        id: 7,
-        name: "Laptop Accessories",
-        category: "Accessories",
-        price: 899,
-        condition: "Good",
-        status: "Reserved",
-        seller: "Jay Patel",
-        location: "Campus",
-        description:
-            "Useful laptop accessories for students, suitable for everyday study and computer work.",
-        specifications: [
-            { label: "Type", value: "Laptop Accessories" },
-            { label: "Condition", value: "Good" },
-            { label: "Category", value: "Accessories" },
-        ],
-        image:
-            "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=1000&q=90",
-    },
-    {
-        id: 8,
-        name: "Office Chair",
-        category: "Furniture",
-        price: 2500,
-        condition: "Like New",
-        status: "Available",
-        seller: "Meet Shah",
-        location: "Campus",
-        description:
-            "A comfortable office chair suitable for studying, working and long hours at a desk.",
-        specifications: [
-            { label: "Type", value: "Office Chair" },
-            { label: "Condition", value: "Like New" },
-            { label: "Category", value: "Furniture" },
-        ],
-        image:
-            "https://images.unsplash.com/photo-1505797149-43b0069ec26b?w=1000&q=90",
-    },
-];
+import type { Product } from "@/types/product";
 
 // PRODUCT DETAILS COMPONENT
 function ProductDetailsContent() {
     const params = useParams();
-    const id = Number(params.id);
+    const id = typeof params.id === "string" ? params.id : "";
 
-    const product = products.find((item) => item.id === id);
+    const [product, setProduct] = useState<Product | null>(null);
+    const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+    const [isFetching, setIsFetching] = useState(Boolean(id));
 
     const [favorite, setFavorite] = useState(false);
     const [showEnquiry, setShowEnquiry] = useState(false);
     const [message, setMessage] = useState("");
     const [submitted, setSubmitted] = useState(false);
 
-    // Find related products
-    const relatedProducts = products
-        .filter(
-            (item) =>
-                item.category === product?.category && item.id !== product?.id
-        )
-        .slice(0, 3);
+    useEffect(() => {
+        if (!id) {
+            return;
+        }
+
+        let cancelled = false;
+
+        async function fetchProductData() {
+            try {
+                const productResponse = await fetch(`/api/products/${id}`);
+                if (!productResponse.ok) {
+                    if (!cancelled) {
+                        setProduct(null);
+                    }
+                    return;
+                }
+
+                const productData = await productResponse.json();
+                const currentProduct: Product | null = productData.product || null;
+                if (!cancelled) {
+                    setProduct(currentProduct);
+                }
+
+                if (currentProduct) {
+                    const allResponse = await fetch("/api/products");
+                    if (allResponse.ok) {
+                        const allData = await allResponse.json();
+                        const allProducts: Product[] = allData.products || [];
+                        if (!cancelled) {
+                            setRelatedProducts(
+                                allProducts
+                                    .filter(
+                                        (item) =>
+                                            item.category === currentProduct.category &&
+                                            item._id !== currentProduct._id
+                                    )
+                                    .slice(0, 3)
+                            );
+                        }
+                    }
+                }
+            } catch {
+                if (!cancelled) {
+                    setProduct(null);
+                }
+            } finally {
+                if (!cancelled) {
+                    setIsFetching(false);
+                }
+            }
+        }
+
+        fetchProductData();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [id]);
+
+    const loading = Boolean(id) && isFetching;
 
     // Handle enquiry form
     const handleEnquiry = (e: React.FormEvent<HTMLFormElement>) => {
@@ -208,6 +103,16 @@ function ProductDetailsContent() {
         setSubmitted(true);
         setMessage("");
     };
+
+    if (loading) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-[#fafafa]">
+                <p className="text-lg font-semibold text-gray-500">
+                    Loading product...
+                </p>
+            </div>
+        );
+    }
 
     // Product not found
     if (!product) {
@@ -232,6 +137,21 @@ function ProductDetailsContent() {
             </main>
         );
     }
+
+    const specifications = [
+        { label: "Category", value: product.category },
+        { label: "Condition", value: product.condition },
+        { label: "Status", value: product.status },
+        { label: "Seller", value: product.sellerName },
+        {
+            label: "Listed On",
+            value: new Date(product.createdAt).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+            }),
+        },
+    ];
 
     return (
         <main className="min-h-screen w-full overflow-x-clip bg-[#fafafa] text-black">
@@ -298,16 +218,24 @@ function ProductDetailsContent() {
                 {/* PRODUCT IMAGE */}
                 <div className="min-w-0">
                     <div className="relative h-[280px] overflow-hidden rounded-2xl bg-gray-100 sm:h-[400px] lg:h-[540px] lg:rounded-3xl">
-                        <img
-                            src={product.image}
-                            alt={product.name}
-                            className="h-full w-full object-cover"
-                        />
+                        {product.image ? (
+                            <img
+                                src={product.image}
+                                alt={product.title}
+                                className="h-full w-full object-cover"
+                            />
+                        ) : (
+                            <div className="flex h-full w-full items-center justify-center text-gray-300">
+                                <Package size={64} />
+                            </div>
+                        )}
 
                         <span
                             className={`absolute left-4 top-4 rounded-full px-4 py-2 text-xs font-bold ${product.status === "Available"
                                     ? "bg-green-100 text-green-800"
-                                    : "bg-yellow-100 text-yellow-800"
+                                    : product.status === "Reserved"
+                                        ? "bg-yellow-100 text-yellow-800"
+                                        : "bg-gray-200 text-gray-700"
                                 }`}
                         >
                             {product.status}
@@ -345,7 +273,7 @@ function ProductDetailsContent() {
                     </div>
 
                     <h1 className="mt-6 break-words text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-                        {product.name}
+                        {product.title}
                     </h1>
 
                     <p className="mt-5 text-3xl font-black sm:text-4xl">
@@ -372,10 +300,10 @@ function ProductDetailsContent() {
                         <h2 className="text-lg font-black">Product Information</h2>
 
                         <div className="mt-4 overflow-hidden rounded-2xl border border-gray-200 bg-white">
-                            {product.specifications.map((specification, index) => (
+                            {specifications.map((specification, index) => (
                                 <div
                                     key={specification.label}
-                                    className={`flex items-center justify-between gap-4 px-4 py-4 text-sm ${index !== product.specifications.length - 1
+                                    className={`flex items-center justify-between gap-4 px-4 py-4 text-sm ${index !== specifications.length - 1
                                             ? "border-b border-gray-100"
                                             : ""
                                         }`}
@@ -405,16 +333,16 @@ function ProductDetailsContent() {
 
                             <div className="min-w-0">
                                 <h3 className="truncate text-base font-black">
-                                    {product.seller}
+                                    {product.sellerName}
                                 </h3>
 
                                 <p className="mt-1 flex items-center gap-1 text-xs text-gray-500">
                                     <MapPin size={13} />
-                                    {product.location}
+                                    Campus
                                 </p>
 
-                                <p className="mt-1 text-xs text-gray-400">
-                                    CampusCart Seller
+                                <p className="mt-1 truncate text-xs text-gray-400">
+                                    {product.sellerEmail || "CampusCart Seller"}
                                 </p>
                             </div>
                         </div>
@@ -434,7 +362,9 @@ function ProductDetailsContent() {
 
                             {product.status === "Available"
                                 ? "Send Enquiry"
-                                : "Currently Reserved"}
+                                : product.status === "Sold"
+                                    ? "Item Sold"
+                                    : "Currently Reserved"}
                         </button>
 
                         <button
@@ -547,16 +477,22 @@ function ProductDetailsContent() {
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                         {relatedProducts.map((item) => (
                             <Link
-                                href={`/products/${item.id}`}
-                                key={item.id}
+                                href={`/products/${item._id}`}
+                                key={item._id}
                                 className="group min-w-0 overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-xl"
                             >
                                 <div className="h-52 overflow-hidden bg-gray-100">
-                                    <img
-                                        src={item.image}
-                                        alt={item.name}
-                                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                                    />
+                                    {item.image ? (
+                                        <img
+                                            src={item.image}
+                                            alt={item.title}
+                                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                        />
+                                    ) : (
+                                        <div className="flex h-full w-full items-center justify-center text-gray-300">
+                                            <Package size={40} />
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="p-5">
@@ -565,7 +501,7 @@ function ProductDetailsContent() {
                                     </p>
 
                                     <h3 className="mt-2 break-words font-bold">
-                                        {item.name}
+                                        {item.title}
                                     </h3>
 
                                     <p className="mt-3 text-xl font-black">
