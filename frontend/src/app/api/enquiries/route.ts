@@ -1,10 +1,9 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
+import { isValidEmail } from "@/lib/validation";
 import Enquiry from "@/models/Enquiry";
 import Product from "@/models/Product";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface PopulatedProduct {
   _id: mongoose.Types.ObjectId;
@@ -107,14 +106,14 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!EMAIL_REGEX.test(buyerEmail)) {
+    if (!isValidEmail(buyerEmail)) {
       return NextResponse.json(
         { error: "Please enter a valid buyer email address" },
         { status: 400 }
       );
     }
 
-    if (sellerEmail && !EMAIL_REGEX.test(sellerEmail)) {
+    if (sellerEmail && !isValidEmail(sellerEmail)) {
       return NextResponse.json(
         { error: "Invalid seller email address" },
         { status: 400 }

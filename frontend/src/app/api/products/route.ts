@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
+import { isPositivePrice, isValidEmail } from "@/lib/validation";
 import Product from "@/models/Product";
 
 const ALLOWED_CONDITIONS = ["Like New", "Good", "Used"] as const;
@@ -55,25 +56,33 @@ export async function POST(request: Request) {
       typeof body.status === "string" ? body.status.trim() : "Available";
     const price = Number(body.price);
 
-    if (!title || !description || !category || !condition || !sellerName) {
+    if (
+      !title ||
+      !description ||
+      !category ||
+      !condition ||
+      !sellerName ||
+      !sellerEmail
+    ) {
       return NextResponse.json(
         {
           error:
-            "title, description, category, condition, price, and sellerName are required",
+            "title, description, category, condition, price, sellerName, and sellerEmail are required",
         },
         { status: 400 }
       );
     }
 
-    if (
-      body.price === undefined ||
-      body.price === null ||
-      body.price === "" ||
-      !Number.isFinite(price) ||
-      price < 0
-    ) {
+    if (!isValidEmail(sellerEmail)) {
       return NextResponse.json(
-        { error: "Price must be a valid non-negative number" },
+        { error: "Please enter a valid seller email address" },
+        { status: 400 }
+      );
+    }
+
+    if (!isPositivePrice(body.price)) {
+      return NextResponse.json(
+        { error: "Price must be a positive number greater than 0" },
         { status: 400 }
       );
     }

@@ -22,18 +22,22 @@ import {
     ArrowRight,
     TrendingUp,
 } from "lucide-react";
+import { isPositivePrice } from "@/lib/validation";
 import type { Product } from "@/types/product";
 
 export default function DashboardPage() {
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [editError, setEditError] = useState("");
+    const [successMessage, setSuccessMessage] = useState("");
     const [sellerName, setSellerName] = useState("Student Seller");
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("All");
     const [mobileMenu, setMobileMenu] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [updatingId, setUpdatingId] = useState<string | null>(null);
 
     const [editingProduct, setEditingProduct] =
         useState<Product | null>(null);
@@ -124,8 +128,24 @@ export default function DashboardPage() {
         e.preventDefault();
 
         if (!editingProduct) return;
+        setEditError("");
+        setSuccessMessage("");
+
+        if (
+            !editingProduct.title.trim() ||
+            !editingProduct.description.trim() ||
+            !editingProduct.category.trim()
+        ) {
+            setEditError("Please fill in all required product fields.");
+            return;
+        }
+
+        if (!isPositivePrice(editingProduct.price)) {
+            setEditError("Please enter a valid positive price greater than 0.");
+            return;
+        }
+
         setIsSaving(true);
-        setError("");
 
         try {
             const response = await fetch(`/api/products/${editingProduct._id}`, {
@@ -134,12 +154,12 @@ export default function DashboardPage() {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    title: editingProduct.title,
-                    description: editingProduct.description,
+                    title: editingProduct.title.trim(),
+                    description: editingProduct.description.trim(),
                     category: editingProduct.category,
                     price: editingProduct.price,
                     condition: editingProduct.condition,
-                    image: editingProduct.image,
+                    image: editingProduct.image.trim(),
                     status: editingProduct.status,
                 }),
             });
@@ -156,8 +176,9 @@ export default function DashboardPage() {
                 )
             );
             setEditingProduct(null);
+            setSuccessMessage("Product updated successfully.");
         } catch (err) {
-            setError(
+            setEditError(
                 err instanceof Error ? err.message : "Failed to update product"
             );
         } finally {
@@ -170,6 +191,7 @@ export default function DashboardPage() {
         if (deleteProductId === null) return;
         setIsDeleting(true);
         setError("");
+        setSuccessMessage("");
 
         try {
             const response = await fetch(`/api/products/${deleteProductId}`, {
@@ -186,6 +208,7 @@ export default function DashboardPage() {
                 products.filter((product) => product._id !== deleteProductId)
             );
             setDeleteProductId(null);
+            setSuccessMessage("Product deleted successfully.");
         } catch (err) {
             setError(
                 err instanceof Error ? err.message : "Failed to delete product"
@@ -201,6 +224,8 @@ export default function DashboardPage() {
         status: Product["status"]
     ) => {
         setError("");
+        setSuccessMessage("");
+        setUpdatingId(id);
         try {
             const response = await fetch(`/api/products/${id}`, {
                 method: "PUT",
@@ -221,10 +246,13 @@ export default function DashboardPage() {
                     product._id === id ? data.product : product
                 )
             );
+            setSuccessMessage(`Product status updated to ${status}.`);
         } catch (err) {
             setError(
                 err instanceof Error ? err.message : "Failed to update status"
             );
+        } finally {
+            setUpdatingId(null);
         }
     };
 
@@ -578,6 +606,19 @@ export default function DashboardPage() {
                             </div>
                         )}
 
+                        {successMessage && (
+                            <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">
+                                <span>{successMessage}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setSuccessMessage("")}
+                                    aria-label="Dismiss success message"
+                                >
+                                    <X size={16} />
+                                </button>
+                            </div>
+                        )}
+
                         <div className="mt-5 space-y-4">
 
                             {loading ? (
@@ -661,7 +702,10 @@ export default function DashboardPage() {
                                                     </Link>
 
                                                     <button
-                                                        onClick={() => setEditingProduct({ ...product })}
+                                                        onClick={() => {
+                                                            setEditError("");
+                                                            setEditingProduct({ ...product });
+                                                        }}
                                                         className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2.5 text-xs font-bold transition hover:border-black sm:flex-none"
                                                     >
                                                         <Edit size={15} />
@@ -678,6 +722,7 @@ export default function DashboardPage() {
 
                                                     <select
                                                         value={product.status}
+                                                        disabled={updatingId === product._id}
                                                         onChange={(e) =>
                                                             handleStatusChange(
                                                                 product._id,
@@ -685,7 +730,7 @@ export default function DashboardPage() {
                                                             )
                                                         }
                                                         aria-label={`Change status for ${product.title}`}
-                                                        className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2.5 text-xs font-semibold outline-none sm:ml-auto sm:w-auto"
+                                                        className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2.5 text-xs font-semibold outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:ml-auto sm:w-auto"
                                                     >
                                                         <option value="Available">Available</option>
                                                         <option value="Reserved">Reserved</option>
@@ -927,6 +972,12 @@ export default function DashboardPage() {
                                     <option value="Sold">Sold</option>
                                 </select>
                             </div>
+
+                            {editError && (
+                                <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-600">
+                                    {editError}
+                                </p>
+                            )}
 
                             <div className="flex flex-col gap-3 pt-3 sm:flex-row">
                                 <button

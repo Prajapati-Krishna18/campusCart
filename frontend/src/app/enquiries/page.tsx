@@ -42,6 +42,8 @@ export default function EnquiriesPage() {
     const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [modalError, setModalError] = useState("");
+    const [successMessage, setSuccessMessage] = useState("");
     const [readIds, setReadIds] = useState<string[]>([]);
 
     const [search, setSearch] = useState("");
@@ -123,7 +125,8 @@ export default function EnquiriesPage() {
         status: "accepted" | "rejected"
     ) => {
         setIsUpdating(true);
-        setError("");
+        setModalError("");
+        setSuccessMessage("");
 
         try {
             const response = await fetch(`/api/enquiries/${id}`, {
@@ -147,8 +150,9 @@ export default function EnquiriesPage() {
             );
             markAsRead(id);
             setSelectedEnquiry(null);
+            setSuccessMessage(`Enquiry ${status} successfully.`);
         } catch (err) {
-            setError(
+            setModalError(
                 err instanceof Error ? err.message : "Failed to update enquiry"
             );
         } finally {
@@ -161,6 +165,7 @@ export default function EnquiriesPage() {
         if (deleteId === null) return;
         setIsDeleting(true);
         setError("");
+        setSuccessMessage("");
 
         try {
             const response = await fetch(`/api/enquiries/${deleteId}`, {
@@ -182,6 +187,7 @@ export default function EnquiriesPage() {
             }
 
             setDeleteId(null);
+            setSuccessMessage("Enquiry deleted successfully.");
         } catch (err) {
             setError(
                 err instanceof Error ? err.message : "Failed to delete enquiry"
@@ -193,6 +199,7 @@ export default function EnquiriesPage() {
 
     // OPEN ENQUIRY DETAILS
     const openEnquiry = (item: Enquiry) => {
+        setModalError("");
         markAsRead(item._id);
         setSelectedEnquiry(item);
     };
@@ -411,6 +418,19 @@ export default function EnquiriesPage() {
                 {error && (
                     <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-600">
                         {error}
+                    </div>
+                )}
+
+                {successMessage && (
+                    <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">
+                        <span>{successMessage}</span>
+                        <button
+                            type="button"
+                            onClick={() => setSuccessMessage("")}
+                            aria-label="Dismiss success message"
+                        >
+                            <X size={16} />
+                        </button>
                     </div>
                 )}
 
@@ -666,6 +686,12 @@ export default function EnquiriesPage() {
                         <p className="mt-5 text-xs font-semibold text-gray-500">
                             Request Status: {formatStatusLabel(selectedEnquiry.status)}
                         </p>
+
+                        {modalError && (
+                            <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-600">
+                                {modalError}
+                            </p>
+                        )}
 
                         {selectedEnquiry.status === "pending" ? (
                             <div className="mt-6 grid grid-cols-2 gap-3">

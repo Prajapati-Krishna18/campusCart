@@ -20,6 +20,7 @@ import {
     FileText,
     ShieldCheck,
 } from "lucide-react";
+import { isPositivePrice, isValidEmail } from "@/lib/validation";
 
 export default function SellPage() {
     const [formData, setFormData] = useState({
@@ -57,6 +58,29 @@ export default function SellPage() {
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setError("");
+
+        if (
+            !formData.name.trim() ||
+            !formData.category.trim() ||
+            !formData.condition.trim() ||
+            !formData.description.trim() ||
+            !formData.seller.trim() ||
+            !formData.sellerEmail.trim()
+        ) {
+            setError("Please fill in all required fields.");
+            return;
+        }
+
+        if (!isPositivePrice(formData.price)) {
+            setError("Please enter a valid positive price greater than 0.");
+            return;
+        }
+
+        if (!isValidEmail(formData.sellerEmail)) {
+            setError("Please enter a valid seller email address.");
+            return;
+        }
+
         setIsSubmitting(true);
 
         try {

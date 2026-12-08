@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
+import { isPositivePrice, isValidEmail } from "@/lib/validation";
 import Product from "@/models/Product";
 
 const ALLOWED_CONDITIONS = ["Like New", "Good", "Used"] as const;
@@ -87,19 +88,13 @@ export async function PUT(request: Request, { params }: RouteContext) {
     }
 
     if (body.price !== undefined) {
-      const price = Number(body.price);
-      if (
-        body.price === null ||
-        body.price === "" ||
-        !Number.isFinite(price) ||
-        price < 0
-      ) {
+      if (!isPositivePrice(body.price)) {
         return NextResponse.json(
-          { error: "Price must be a valid non-negative number" },
+          { error: "Price must be a positive number greater than 0" },
           { status: 400 }
         );
       }
-      updates.price = price;
+      updates.price = Number(body.price);
     }
 
     if (body.condition !== undefined) {
@@ -136,8 +131,15 @@ export async function PUT(request: Request, { params }: RouteContext) {
     }
 
     if (body.sellerEmail !== undefined) {
-      updates.sellerEmail =
+      const sellerEmail =
         typeof body.sellerEmail === "string" ? body.sellerEmail.trim() : "";
+      if (sellerEmail && !isValidEmail(sellerEmail)) {
+        return NextResponse.json(
+          { error: "Please enter a valid seller email address" },
+          { status: 400 }
+        );
+      }
+      updates.sellerEmail = sellerEmail;
     }
 
     if (Object.keys(updates).length === 0) {

@@ -18,6 +18,7 @@ import {
     X,
 } from "lucide-react";
 import { useFavorites } from "@/hooks/useFavorites";
+import { isValidEmail } from "@/lib/validation";
 import type { Product } from "@/types/product";
 
 // PRODUCT DETAILS COMPONENT
@@ -104,7 +105,15 @@ function ProductDetailsContent() {
     const handleEnquiry = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
-        if (!product || !buyerName.trim() || !buyerEmail.trim() || !message.trim()) {
+        if (!product) return;
+
+        if (!buyerName.trim() || !buyerEmail.trim() || !message.trim()) {
+            setEnquiryError("Please fill in your name, email, and message.");
+            return;
+        }
+
+        if (!isValidEmail(buyerEmail)) {
+            setEnquiryError("Please enter a valid email address.");
             return;
         }
 

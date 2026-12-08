@@ -29,7 +29,10 @@ const ProductSchema = new Schema<IProduct>({
   price: {
     type: Number,
     required: [true, "Product price is required"],
-    min: [0, "Price cannot be negative"],
+    validate: {
+      validator: (value: number) => value > 0,
+      message: "Price must be greater than 0",
+    },
   },
   category: {
     type: String,
