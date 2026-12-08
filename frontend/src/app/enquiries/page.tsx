@@ -2,14 +2,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     ShoppingCart,
     MessageCircle,
     Search,
-    ArrowRight,
     ArrowLeft,
-    MapPin,
     Clock,
     CheckCircle2,
     XCircle,
@@ -23,104 +21,28 @@ import {
     Check,
     Inbox,
 } from "lucide-react";
+import type { Enquiry } from "@/types/enquiry";
 
-// ENQUIRY TYPE
-type Enquiry = {
-    id: number;
-    buyer: string;
-    email: string;
-    product: string;
-    productId: number;
-    price: number;
-    image: string;
-    message: string;
-    date: string;
-    status: "Unread" | "Read";
-    response: "Pending" | "Accepted" | "Rejected";
-};
+function formatStatusLabel(status: Enquiry["status"]) {
+    if (status === "accepted") return "Accepted";
+    if (status === "rejected") return "Rejected";
+    return "Pending";
+}
 
-// TEMPORARY ENQUIRY DATA
-const initialEnquiries: Enquiry[] = [
-    {
-        id: 1,
-        buyer: "Amit Shah",
-        email: "amit@example.com",
-        product: "HP Laptop (i5, 8GB RAM)",
-        productId: 1,
-        price: 22000,
-        image:
-            "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=400&q=85",
-        message:
-            "Hello! I am interested in buying this laptop. Is the price negotiable? Also, can I check the laptop before purchasing?",
-        date: "Today, 10:30 AM",
-        status: "Unread",
-        response: "Pending",
-    },
-    {
-        id: 2,
-        buyer: "Priya Mehta",
-        email: "priya@example.com",
-        product: "Engineering Books Set",
-        productId: 2,
-        price: 1200,
-        image:
-            "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&q=85",
-        message:
-            "Hi! I need these books for my upcoming semester. Are all the books available together?",
-        date: "Today, 09:15 AM",
-        status: "Unread",
-        response: "Pending",
-    },
-    {
-        id: 3,
-        buyer: "Dev Patel",
-        email: "dev@example.com",
-        product: "Wireless Headphones",
-        productId: 3,
-        price: 2499,
-        image:
-            "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&q=85",
-        message:
-            "I would like to purchase these headphones. Can we meet at the college campus tomorrow?",
-        date: "Yesterday, 04:20 PM",
-        status: "Read",
-        response: "Pending",
-    },
-    {
-        id: 4,
-        buyer: "Neha Shah",
-        email: "neha@example.com",
-        product: "Study Table & Chair",
-        productId: 4,
-        price: 1800,
-        image:
-            "https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=400&q=85",
-        message:
-            "Hello, I am interested in your study table. Is delivery possible near the hostel?",
-        date: "Yesterday, 02:10 PM",
-        status: "Read",
-        response: "Accepted",
-    },
-    {
-        id: 5,
-        buyer: "Jay Patel",
-        email: "jay@example.com",
-        product: "Gaming Controller",
-        productId: 5,
-        price: 1500,
-        image:
-            "https://images.unsplash.com/photo-1593118247619-e2d6f056869e?w=400&q=85",
-        message:
-            "Is this controller compatible with a PC? I am interested in buying it.",
-        date: "20 Nov, 11:00 AM",
-        status: "Read",
-        response: "Rejected",
-    },
-];
+function formatEnquiryDate(dateString: string) {
+    return new Date(dateString).toLocaleString("en-IN", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
 
 export default function EnquiriesPage() {
-    const [enquiries, setEnquiries] =
-        useState<Enquiry[]>(initialEnquiries);
+    const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [readIds, setReadIds] = useState<string[]>([]);
 
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("All");
@@ -128,83 +50,151 @@ export default function EnquiriesPage() {
     const [selectedEnquiry, setSelectedEnquiry] =
         useState<Enquiry | null>(null);
 
-    const [deleteId, setDeleteId] = useState<number | null>(null);
+    const [deleteId, setDeleteId] = useState<string | null>(null);
+    const [isUpdating, setIsUpdating] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    useEffect(() => {
+        async function fetchEnquiries() {
+            try {
+                const response = await fetch("/api/enquiries");
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Failed to load enquiries");
+                }
+
+                setEnquiries(data.enquiries || []);
+            } catch (err) {
+                setError(
+                    err instanceof Error ? err.message : "Failed to load enquiries"
+                );
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        fetchEnquiries();
+    }, []);
+
+    const isUnread = (item: Enquiry) =>
+        item.status === "pending" && !readIds.includes(item._id);
 
     // COUNTS
     const totalEnquiries = enquiries.length;
 
-    const unreadEnquiries = enquiries.filter(
-        (item) => item.status === "Unread"
-    ).length;
+    const unreadEnquiries = enquiries.filter((item) => isUnread(item)).length;
 
     const pendingEnquiries = enquiries.filter(
-        (item) => item.response === "Pending"
+        (item) => item.status === "pending"
     ).length;
 
     const acceptedEnquiries = enquiries.filter(
-        (item) => item.response === "Accepted"
+        (item) => item.status === "accepted"
     ).length;
 
     // FILTER ENQUIRIES
     const filteredEnquiries = enquiries.filter((item) => {
         const matchesSearch =
-            item.buyer.toLowerCase().includes(search.toLowerCase()) ||
-            item.product.toLowerCase().includes(search.toLowerCase()) ||
+            item.buyerName.toLowerCase().includes(search.toLowerCase()) ||
+            item.productTitle.toLowerCase().includes(search.toLowerCase()) ||
             item.message.toLowerCase().includes(search.toLowerCase());
 
+        const itemUnread = isUnread(item);
         const matchesFilter =
             filter === "All" ||
-            (filter === "Unread" && item.status === "Unread") ||
-            (filter === "Read" && item.status === "Read") ||
-            item.response === filter;
+            (filter === "Unread" && itemUnread) ||
+            (filter === "Read" && !itemUnread) ||
+            formatStatusLabel(item.status) === filter;
 
         return matchesSearch && matchesFilter;
     });
 
     // MARK AS READ
-    const markAsRead = (id: number) => {
-        setEnquiries((previous) =>
-            previous.map((item) =>
-                item.id === id ? { ...item, status: "Read" } : item
-            )
+    const markAsRead = (id: string) => {
+        setReadIds((previous) =>
+            previous.includes(id) ? previous : [...previous, id]
         );
     };
 
     // ACCEPT OR REJECT
-    const updateResponse = (
-        id: number,
-        response: "Accepted" | "Rejected"
+    const updateResponse = async (
+        id: string,
+        status: "accepted" | "rejected"
     ) => {
-        setEnquiries((previous) =>
-            previous.map((item) =>
-                item.id === id
-                    ? { ...item, response, status: "Read" }
-                    : item
-            )
-        );
+        setIsUpdating(true);
+        setError("");
 
-        setSelectedEnquiry(null);
+        try {
+            const response = await fetch(`/api/enquiries/${id}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ status }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to update enquiry");
+            }
+
+            setEnquiries((previous) =>
+                previous.map((item) =>
+                    item._id === id ? { ...item, status } : item
+                )
+            );
+            markAsRead(id);
+            setSelectedEnquiry(null);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to update enquiry"
+            );
+        } finally {
+            setIsUpdating(false);
+        }
     };
 
     // DELETE ENQUIRY
-    const deleteEnquiry = () => {
+    const deleteEnquiry = async () => {
         if (deleteId === null) return;
+        setIsDeleting(true);
+        setError("");
 
-        setEnquiries((previous) =>
-            previous.filter((item) => item.id !== deleteId)
-        );
+        try {
+            const response = await fetch(`/api/enquiries/${deleteId}`, {
+                method: "DELETE",
+            });
 
-        if (selectedEnquiry?.id === deleteId) {
-            setSelectedEnquiry(null);
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to delete enquiry");
+            }
+
+            setEnquiries((previous) =>
+                previous.filter((item) => item._id !== deleteId)
+            );
+
+            if (selectedEnquiry?._id === deleteId) {
+                setSelectedEnquiry(null);
+            }
+
+            setDeleteId(null);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to delete enquiry"
+            );
+        } finally {
+            setIsDeleting(false);
         }
-
-        setDeleteId(null);
     };
 
     // OPEN ENQUIRY DETAILS
     const openEnquiry = (item: Enquiry) => {
-        markAsRead(item.id);
-        setSelectedEnquiry({ ...item, status: "Read" });
+        markAsRead(item._id);
+        setSelectedEnquiry(item);
     };
 
     return (
@@ -418,14 +408,26 @@ export default function EnquiriesPage() {
                 </div>
 
                 {/* ENQUIRY LIST */}
+                {error && (
+                    <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-600">
+                        {error}
+                    </div>
+                )}
+
                 <div className="mt-5 space-y-4">
 
-                    {filteredEnquiries.length > 0 ? (
+                    {loading ? (
+                        <div className="flex min-h-75 flex-col items-center justify-center rounded-2xl border border-gray-100 bg-white p-6 text-center">
+                            <p className="text-sm font-semibold text-gray-500">
+                                Loading enquiries...
+                            </p>
+                        </div>
+                    ) : filteredEnquiries.length > 0 ? (
                         filteredEnquiries.map((item) => (
 
                             <article
-                                key={item.id}
-                                className={`min-w-0 rounded-2xl border bg-white p-4 transition hover:shadow-md sm:p-5 ${item.status === "Unread"
+                                key={item._id}
+                                className={`min-w-0 rounded-2xl border bg-white p-4 transition hover:shadow-md sm:p-5 ${isUnread(item)
                                         ? "border-gray-300"
                                         : "border-gray-100"
                                     }`}
@@ -444,10 +446,10 @@ export default function EnquiriesPage() {
 
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <h3 className="text-sm font-black">
-                                                    {item.buyer}
+                                                    {item.buyerName}
                                                 </h3>
 
-                                                {item.status === "Unread" && (
+                                                {isUnread(item) && (
                                                     <span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-bold text-blue-700">
                                                         New
                                                     </span>
@@ -455,7 +457,7 @@ export default function EnquiriesPage() {
                                             </div>
 
                                             <p className="mt-1 break-all text-xs text-gray-400">
-                                                {item.email}
+                                                {item.buyerEmail}
                                             </p>
 
                                             <p className="mt-3 wrap-break-word text-sm leading-7 text-gray-600">
@@ -464,7 +466,7 @@ export default function EnquiriesPage() {
 
                                             <p className="mt-3 flex items-center gap-1 text-[10px] text-gray-400">
                                                 <Clock size={12} />
-                                                {item.date}
+                                                {formatEnquiryDate(item.createdAt)}
                                             </p>
 
                                         </div>
@@ -474,11 +476,17 @@ export default function EnquiriesPage() {
                                     {/* PRODUCT INFORMATION */}
                                     <div className="flex min-w-0 flex-col gap-3 rounded-xl bg-gray-50 p-3 sm:flex-row sm:items-center">
 
-                                        <img
-                                            src={item.image}
-                                            alt={item.product}
-                                            className="h-20 w-full rounded-lg object-cover sm:h-16 sm:w-20"
-                                        />
+                                        {item.productImage ? (
+                                            <img
+                                                src={item.productImage}
+                                                alt={item.productTitle}
+                                                className="h-20 w-full rounded-lg object-cover sm:h-16 sm:w-20"
+                                            />
+                                        ) : (
+                                            <div className="flex h-20 w-full items-center justify-center rounded-lg bg-gray-200 text-gray-400 sm:h-16 sm:w-20">
+                                                <Package size={24} />
+                                            </div>
+                                        )}
 
                                         <div className="min-w-0 flex-1">
                                             <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
@@ -486,23 +494,23 @@ export default function EnquiriesPage() {
                                             </p>
 
                                             <h4 className="mt-1 wrap-break-word text-sm font-bold">
-                                                {item.product}
+                                                {item.productTitle}
                                             </h4>
 
                                             <p className="mt-1 text-sm font-black">
-                                                ₹{item.price.toLocaleString("en-IN")}
+                                                ₹{item.productPrice.toLocaleString("en-IN")}
                                             </p>
                                         </div>
 
                                         <span
-                                            className={`w-fit shrink-0 rounded-full px-3 py-1.5 text-[10px] font-bold ${item.response === "Pending"
+                                            className={`w-fit shrink-0 rounded-full px-3 py-1.5 text-[10px] font-bold ${item.status === "pending"
                                                     ? "bg-yellow-100 text-yellow-800"
-                                                    : item.response === "Accepted"
+                                                    : item.status === "accepted"
                                                         ? "bg-green-100 text-green-800"
                                                         : "bg-red-100 text-red-700"
                                                 }`}
                                         >
-                                            {item.response}
+                                            {formatStatusLabel(item.status)}
                                         </span>
 
                                     </div>
@@ -518,9 +526,9 @@ export default function EnquiriesPage() {
                                             View Message
                                         </button>
 
-                                        {item.status === "Unread" && (
+                                        {isUnread(item) && (
                                             <button
-                                                onClick={() => markAsRead(item.id)}
+                                                onClick={() => markAsRead(item._id)}
                                                 className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-3 text-xs font-bold hover:bg-gray-100 sm:flex-none"
                                             >
                                                 <Check size={15} />
@@ -529,7 +537,7 @@ export default function EnquiriesPage() {
                                         )}
 
                                         <button
-                                            onClick={() => setDeleteId(item.id)}
+                                            onClick={() => setDeleteId(item._id)}
                                             aria-label="Delete enquiry"
                                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-red-600 transition hover:border-red-200 hover:bg-red-50"
                                         >
@@ -607,11 +615,11 @@ export default function EnquiriesPage() {
 
                                 <div className="min-w-0">
                                     <h3 className="text-sm font-bold">
-                                        {selectedEnquiry.buyer}
+                                        {selectedEnquiry.buyerName}
                                     </h3>
 
                                     <p className="break-all text-xs text-gray-500">
-                                        {selectedEnquiry.email}
+                                        {selectedEnquiry.buyerEmail}
                                     </p>
                                 </div>
                             </div>
@@ -628,11 +636,17 @@ export default function EnquiriesPage() {
                         </div>
 
                         <div className="mt-4 flex items-center gap-3 rounded-xl border border-gray-100 p-3">
-                            <img
-                                src={selectedEnquiry.image}
-                                alt={selectedEnquiry.product}
-                                className="h-16 w-16 rounded-lg object-cover"
-                            />
+                            {selectedEnquiry.productImage ? (
+                                <img
+                                    src={selectedEnquiry.productImage}
+                                    alt={selectedEnquiry.productTitle}
+                                    className="h-16 w-16 rounded-lg object-cover"
+                                />
+                            ) : (
+                                <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-gray-100 text-gray-400">
+                                    <Package size={24} />
+                                </div>
+                            )}
 
                             <div className="min-w-0">
                                 <p className="text-[10px] font-bold uppercase text-gray-400">
@@ -640,37 +654,39 @@ export default function EnquiriesPage() {
                                 </p>
 
                                 <h4 className="mt-1 wrap-break-word text-sm font-bold">
-                                    {selectedEnquiry.product}
+                                    {selectedEnquiry.productTitle}
                                 </h4>
 
                                 <p className="mt-1 text-sm font-black">
-                                    ₹{selectedEnquiry.price.toLocaleString("en-IN")}
+                                    ₹{selectedEnquiry.productPrice.toLocaleString("en-IN")}
                                 </p>
                             </div>
                         </div>
 
                         <p className="mt-5 text-xs font-semibold text-gray-500">
-                            Request Status: {selectedEnquiry.response}
+                            Request Status: {formatStatusLabel(selectedEnquiry.status)}
                         </p>
 
-                        {selectedEnquiry.response === "Pending" ? (
+                        {selectedEnquiry.status === "pending" ? (
                             <div className="mt-6 grid grid-cols-2 gap-3">
 
                                 <button
                                     onClick={() =>
-                                        updateResponse(selectedEnquiry.id, "Accepted")
+                                        updateResponse(selectedEnquiry._id, "accepted")
                                     }
-                                    className="flex items-center justify-center gap-2 rounded-xl bg-black py-3.5 text-sm font-bold text-white hover:bg-gray-800"
+                                    disabled={isUpdating}
+                                    className="flex items-center justify-center gap-2 rounded-xl bg-black py-3.5 text-sm font-bold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-400"
                                 >
                                     <CheckCircle2 size={17} />
-                                    Accept
+                                    {isUpdating ? "Updating..." : "Accept"}
                                 </button>
 
                                 <button
                                     onClick={() =>
-                                        updateResponse(selectedEnquiry.id, "Rejected")
+                                        updateResponse(selectedEnquiry._id, "rejected")
                                     }
-                                    className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 py-3.5 text-sm font-bold text-red-600 hover:bg-red-50"
+                                    disabled={isUpdating}
+                                    className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 py-3.5 text-sm font-bold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <XCircle size={17} />
                                     Reject
@@ -706,7 +722,7 @@ export default function EnquiriesPage() {
 
                         <p className="mt-3 text-sm leading-6 text-gray-500">
                             Are you sure you want to delete this enquiry?
-                            This action cannot be undone in this demo.
+                            This action cannot be undone.
                         </p>
 
                         <div className="mt-7 flex gap-3">
@@ -720,9 +736,10 @@ export default function EnquiriesPage() {
 
                             <button
                                 onClick={deleteEnquiry}
-                                className="flex-1 rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700"
+                                disabled={isDeleting}
+                                className="flex-1 rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-300"
                             >
-                                Delete
+                                {isDeleting ? "Deleting..." : "Delete"}
                             </button>
 
                         </div>

@@ -30,8 +30,12 @@ function ProductDetailsContent() {
 
     const [favorite, setFavorite] = useState(false);
     const [showEnquiry, setShowEnquiry] = useState(false);
+    const [buyerName, setBuyerName] = useState("");
+    const [buyerEmail, setBuyerEmail] = useState("");
     const [message, setMessage] = useState("");
     const [submitted, setSubmitted] = useState(false);
+    const [isSubmittingEnquiry, setIsSubmittingEnquiry] = useState(false);
+    const [enquiryError, setEnquiryError] = useState("");
 
     useEffect(() => {
         if (!id) {
@@ -95,13 +99,49 @@ function ProductDetailsContent() {
     const loading = Boolean(id) && isFetching;
 
     // Handle enquiry form
-    const handleEnquiry = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleEnquiry = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
-        if (!message.trim()) return;
+        if (!product || !buyerName.trim() || !buyerEmail.trim() || !message.trim()) {
+            return;
+        }
 
-        setSubmitted(true);
-        setMessage("");
+        setEnquiryError("");
+        setIsSubmittingEnquiry(true);
+
+        try {
+            const response = await fetch("/api/enquiries", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    productId: product._id,
+                    productTitle: product.title,
+                    buyerName: buyerName.trim(),
+                    buyerEmail: buyerEmail.trim(),
+                    sellerEmail: product.sellerEmail || "",
+                    message: message.trim(),
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to submit enquiry");
+            }
+
+            setSubmitted(true);
+            setBuyerName("");
+            setBuyerEmail("");
+            setMessage("");
+        } catch (err) {
+            setEnquiryError(
+                err instanceof Error ? err.message : "Failed to submit enquiry"
+            );
+        } finally {
+            setIsSubmittingEnquiry(false);
+        }
     };
 
     if (loading) {
@@ -404,31 +444,69 @@ function ProductDetailsContent() {
                                         </p>
 
                                         <p className="mt-1 text-xs">
-                                            This is a frontend demo. Your enquiry has not been saved
-                                            to the database yet.
+                                            Your enquiry has been sent to the seller.
                                         </p>
                                     </div>
                                 </div>
                             ) : (
-                                <form onSubmit={handleEnquiry} className="mt-5">
-                                    <label className="mb-2 block text-sm font-semibold">
-                                        Your Message
-                                    </label>
+                                <form onSubmit={handleEnquiry} className="mt-5 space-y-4">
+                                    <div>
+                                        <label className="mb-2 block text-sm font-semibold">
+                                            Your Name
+                                        </label>
 
-                                    <textarea
-                                        value={message}
-                                        onChange={(e) => setMessage(e.target.value)}
-                                        placeholder="Hi, I am interested in this product..."
-                                        rows={4}
-                                        required
-                                        className="w-full resize-none rounded-xl border border-gray-200 p-4 text-sm outline-none transition focus:border-black"
-                                    />
+                                        <input
+                                            type="text"
+                                            value={buyerName}
+                                            onChange={(e) => setBuyerName(e.target.value)}
+                                            placeholder="Enter your name"
+                                            required
+                                            className="w-full rounded-xl border border-gray-200 p-3.5 text-sm outline-none transition focus:border-black"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="mb-2 block text-sm font-semibold">
+                                            Your Email
+                                        </label>
+
+                                        <input
+                                            type="email"
+                                            value={buyerEmail}
+                                            onChange={(e) => setBuyerEmail(e.target.value)}
+                                            placeholder="Enter your email"
+                                            required
+                                            className="w-full rounded-xl border border-gray-200 p-3.5 text-sm outline-none transition focus:border-black"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="mb-2 block text-sm font-semibold">
+                                            Your Message
+                                        </label>
+
+                                        <textarea
+                                            value={message}
+                                            onChange={(e) => setMessage(e.target.value)}
+                                            placeholder="Hi, I am interested in this product..."
+                                            rows={4}
+                                            required
+                                            className="w-full resize-none rounded-xl border border-gray-200 p-4 text-sm outline-none transition focus:border-black"
+                                        />
+                                    </div>
+
+                                    {enquiryError && (
+                                        <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-600">
+                                            {enquiryError}
+                                        </p>
+                                    )}
 
                                     <button
                                         type="submit"
-                                        className="mt-4 w-full rounded-xl bg-black py-3.5 text-sm font-bold text-white hover:bg-gray-800"
+                                        disabled={isSubmittingEnquiry}
+                                        className="w-full rounded-xl bg-black py-3.5 text-sm font-bold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-400"
                                     >
-                                        Submit Enquiry
+                                        {isSubmittingEnquiry ? "Submitting..." : "Submit Enquiry"}
                                     </button>
                                 </form>
                             )}
