@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
-import { isPositivePrice, isValidEmail } from "@/lib/validation";
+import { isPositivePrice, isValidEmail, isValidImageUrl } from "@/lib/validation";
 import Product from "@/models/Product";
 
 const ALLOWED_CONDITIONS = ["Like New", "Good", "Used"] as const;
@@ -83,6 +83,13 @@ export async function POST(request: Request) {
     if (!isPositivePrice(body.price)) {
       return NextResponse.json(
         { error: "Price must be a positive number greater than 0" },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidImageUrl(image)) {
+      return NextResponse.json(
+        { error: "Image URL must be a valid http or https URL" },
         { status: 400 }
       );
     }

@@ -1,16 +1,10 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
+import { formatEnquiry, type PopulatedProductInfo } from "@/lib/enquiries";
 import { isValidEmail } from "@/lib/validation";
 import Enquiry from "@/models/Enquiry";
 import Product from "@/models/Product";
-
-interface PopulatedProduct {
-  _id: mongoose.Types.ObjectId;
-  title?: string;
-  price?: number;
-  image?: string;
-}
 
 // GET /api/enquiries - Fetch all enquiries
 export async function GET(request: Request) {
@@ -23,32 +17,13 @@ export async function GET(request: Request) {
     const filter = sellerEmail ? { sellerEmail } : {};
 
     const enquiries = await Enquiry.find(filter)
-      .populate<{ productId: PopulatedProduct | null }>(
+      .populate<{ productId: PopulatedProductInfo | null }>(
         "productId",
         "title price image"
       )
       .sort({ createdAt: -1 });
 
-    const formattedEnquiries = enquiries.map((item) => {
-      const populated =
-        item.productId && typeof item.productId === "object"
-          ? item.productId
-          : null;
-
-      return {
-        _id: item._id.toString(),
-        productId: populated ? populated._id.toString() : "",
-        productTitle: item.productTitle || populated?.title || "Product",
-        productPrice: populated?.price ?? 0,
-        productImage: populated?.image ?? "",
-        buyerName: item.buyerName,
-        buyerEmail: item.buyerEmail,
-        sellerEmail: item.sellerEmail,
-        message: item.message,
-        status: item.status,
-        createdAt: item.createdAt,
-      };
-    });
+    const formattedEnquiries = enquiries.map(formatEnquiry);
 
     return NextResponse.json({ enquiries: formattedEnquiries }, { status: 200 });
   } catch (error) {

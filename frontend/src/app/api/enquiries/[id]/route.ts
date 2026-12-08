@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
+import { formatEnquiry, type PopulatedProductInfo } from "@/lib/enquiries";
 import Enquiry from "@/models/Enquiry";
 
 const ALLOWED_STATUSES = ["pending", "accepted", "rejected"] as const;
@@ -22,7 +23,9 @@ export async function GET(_request: Request, { params }: RouteContext) {
     }
 
     await connectDB();
-    const enquiry = await Enquiry.findById(id);
+    const enquiry = await Enquiry.findById(id).populate<{
+      productId: PopulatedProductInfo | null;
+    }>("productId", "title price image");
 
     if (!enquiry) {
       return NextResponse.json(
@@ -31,7 +34,10 @@ export async function GET(_request: Request, { params }: RouteContext) {
       );
     }
 
-    return NextResponse.json({ enquiry }, { status: 200 });
+    return NextResponse.json(
+      { enquiry: formatEnquiry(enquiry) },
+      { status: 200 }
+    );
   } catch (error) {
     console.error("GET /api/enquiries/[id] error:", error);
     return NextResponse.json(

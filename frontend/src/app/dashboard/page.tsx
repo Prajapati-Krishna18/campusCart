@@ -24,7 +24,7 @@ import {
     MessageCircle,
     Heart,
 } from "lucide-react";
-import { isPositivePrice } from "@/lib/validation";
+import { isPositivePrice, isValidImageUrl } from "@/lib/validation";
 import type { Product } from "@/types/product";
 
 export default function DashboardPage() {
@@ -144,6 +144,11 @@ export default function DashboardPage() {
 
         if (!isPositivePrice(editingProduct.price)) {
             setEditError("Please enter a valid positive price greater than 0.");
+            return;
+        }
+
+        if (!isValidImageUrl(editingProduct.image)) {
+            setEditError("Please enter a valid image URL starting with http:// or https://.");
             return;
         }
 

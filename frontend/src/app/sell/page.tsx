@@ -20,7 +20,7 @@ import {
     FileText,
     ShieldCheck,
 } from "lucide-react";
-import { isPositivePrice, isValidEmail } from "@/lib/validation";
+import { isPositivePrice, isValidEmail, isValidImageUrl } from "@/lib/validation";
 
 export default function SellPage() {
     const [formData, setFormData] = useState({
@@ -78,6 +78,11 @@ export default function SellPage() {
 
         if (!isValidEmail(formData.sellerEmail)) {
             setError("Please enter a valid seller email address.");
+            return;
+        }
+
+        if (!isValidImageUrl(formData.image)) {
+            setError("Please enter a valid image URL starting with http:// or https://.");
             return;
         }
 

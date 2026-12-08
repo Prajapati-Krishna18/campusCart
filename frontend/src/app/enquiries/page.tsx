@@ -57,26 +57,47 @@ export default function EnquiriesPage() {
     const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
+        let cancelled = false;
+
         async function fetchEnquiries() {
+            const savedEmail =
+                typeof window !== "undefined"
+                    ? window.localStorage.getItem("campuscart_seller_email") || ""
+                    : "";
+
+            const url = savedEmail
+                ? `/api/enquiries?sellerEmail=${encodeURIComponent(savedEmail)}`
+                : "/api/enquiries";
+
             try {
-                const response = await fetch("/api/enquiries");
+                const response = await fetch(url);
                 const data = await response.json();
 
                 if (!response.ok) {
                     throw new Error(data.error || "Failed to load enquiries");
                 }
 
-                setEnquiries(data.enquiries || []);
+                if (!cancelled) {
+                    setEnquiries(data.enquiries || []);
+                }
             } catch (err) {
-                setError(
-                    err instanceof Error ? err.message : "Failed to load enquiries"
-                );
+                if (!cancelled) {
+                    setError(
+                        err instanceof Error ? err.message : "Failed to load enquiries"
+                    );
+                }
             } finally {
-                setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         }
 
         fetchEnquiries();
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     const isUnread = (item: Enquiry) =>

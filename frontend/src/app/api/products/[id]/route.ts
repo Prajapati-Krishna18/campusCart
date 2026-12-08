@@ -1,7 +1,9 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
-import { isPositivePrice, isValidEmail } from "@/lib/validation";
+import { isPositivePrice, isValidEmail, isValidImageUrl } from "@/lib/validation";
+import Enquiry from "@/models/Enquiry";
+import Favorite from "@/models/Favorite";
 import Product from "@/models/Product";
 
 const ALLOWED_CONDITIONS = ["Like New", "Good", "Used"] as const;
@@ -127,13 +129,20 @@ export async function PUT(request: Request, { params }: RouteContext) {
     }
 
     if (body.image !== undefined) {
-      updates.image = typeof body.image === "string" ? body.image.trim() : "";
+      const image = typeof body.image === "string" ? body.image.trim() : "";
+      if (!isValidImageUrl(image)) {
+        return NextResponse.json(
+          { error: "Image URL must be a valid http or https URL" },
+          { status: 400 }
+        );
+      }
+      updates.image = image;
     }
 
     if (body.sellerEmail !== undefined) {
       const sellerEmail =
         typeof body.sellerEmail === "string" ? body.sellerEmail.trim() : "";
-      if (sellerEmail && !isValidEmail(sellerEmail)) {
+      if (!sellerEmail || !isValidEmail(sellerEmail)) {
         return NextResponse.json(
           { error: "Please enter a valid seller email address" },
           { status: 400 }
@@ -202,6 +211,11 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
         { status: 404 }
       );
     }
+
+    await Promise.all([
+      Favorite.deleteMany({ productId: product._id }),
+      Enquiry.deleteMany({ productId: product._id }),
+    ]);
 
     return NextResponse.json(
       { message: "Product deleted successfully" },
