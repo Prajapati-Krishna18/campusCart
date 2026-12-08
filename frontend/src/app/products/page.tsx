@@ -2,7 +2,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import {
     Search,
     Heart,
@@ -31,12 +32,19 @@ const categories = [
 
 const conditions = ["All", "Like New", "Good", "Used"];
 
-export default function ProductsPage() {
+function ProductsPageContent() {
+    const searchParams = useSearchParams();
+    const categoryParam = searchParams.get("category");
+    const initialCategory =
+        categoryParam && categories.includes(categoryParam)
+            ? categoryParam
+            : "All";
+
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [search, setSearch] = useState("");
-    const [category, setCategory] = useState("All");
+    const [category, setCategory] = useState(initialCategory);
     const [condition, setCondition] = useState("All");
     const [sort, setSort] = useState("newest");
     const { favoriteIds: favorites, toggleFavorite } = useFavorites();
@@ -564,5 +572,21 @@ export default function ProductsPage() {
                 </div>
             </footer>
         </main>
+    );
+}
+
+export default function ProductsPage() {
+    return (
+        <Suspense
+            fallback={
+                <div className="flex min-h-screen items-center justify-center bg-[#fafafa]">
+                    <p className="text-sm font-semibold text-gray-500">
+                        Loading products...
+                    </p>
+                </div>
+            }
+        >
+            <ProductsPageContent />
+        </Suspense>
     );
 }

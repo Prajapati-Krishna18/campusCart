@@ -136,7 +136,7 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="min-h-screen overflow-hidden bg-white text-black">
+    <main className="min-h-screen overflow-x-clip bg-white text-black">
       {/* NAVBAR */}
       <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-[76px] max-w-[1400px] items-center justify-between px-5 sm:px-8 lg:px-12">
@@ -326,7 +326,7 @@ export default function Home() {
 
             return (
               <Link
-                href="/products"
+                href={`/products?category=${encodeURIComponent(category.name)}`}
                 key={category.name}
                 className="group rounded-2xl border border-gray-100 bg-white p-5 text-center shadow-sm transition hover:-translate-y-1 hover:border-black hover:shadow-lg"
               >
@@ -557,7 +557,7 @@ export default function Home() {
             },
           ].map((category) => (
             <Link
-              href="/products"
+              href={`/products?category=${encodeURIComponent(category.name)}`}
               key={category.name}
               className="group relative h-48 overflow-hidden rounded-2xl bg-gray-100 sm:h-56"
             >
@@ -675,7 +675,7 @@ export default function Home() {
                 <Link href="/dashboard" className="block hover:text-black">
                   Seller Dashboard
                 </Link>
-                <Link href="/products" className="block hover:text-black">
+                <Link href="/favorites" className="block hover:text-black">
                   Favorites
                 </Link>
               </div>

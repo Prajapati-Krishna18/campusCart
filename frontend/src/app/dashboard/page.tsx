@@ -21,6 +21,8 @@ import {
     X,
     ArrowRight,
     TrendingUp,
+    MessageCircle,
+    Heart,
 } from "lucide-react";
 import { isPositivePrice } from "@/lib/validation";
 import type { Product } from "@/types/product";
@@ -394,6 +396,22 @@ export default function DashboardPage() {
                             >
                                 <Plus size={18} />
                                 Add Product
+                            </Link>
+
+                            <Link
+                                href="/enquiries"
+                                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-100 hover:text-black"
+                            >
+                                <MessageCircle size={18} />
+                                Enquiries
+                            </Link>
+
+                            <Link
+                                href="/favorites"
+                                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-100 hover:text-black"
+                            >
+                                <Heart size={18} />
+                                Favorites
                             </Link>
                         </div>
 
