@@ -15,6 +15,7 @@ import {
     ShoppingCart,
     Menu,
 } from "lucide-react";
+import { useFavorites } from "@/hooks/useFavorites";
 import type { Product } from "@/types/product";
 
 const categories = [
@@ -38,7 +39,7 @@ export default function ProductsPage() {
     const [category, setCategory] = useState("All");
     const [condition, setCondition] = useState("All");
     const [sort, setSort] = useState("newest");
-    const [favorites, setFavorites] = useState<string[]>([]);
+    const { favoriteIds: favorites, toggleFavorite } = useFavorites();
     const [showFilters, setShowFilters] = useState(false);
     const [mobileMenu, setMobileMenu] = useState(false);
 
@@ -64,15 +65,6 @@ export default function ProductsPage() {
 
         fetchProducts();
     }, []);
-
-    // Add or remove a product from favorites
-    const toggleFavorite = (id: string) => {
-        if (favorites.includes(id)) {
-            setFavorites(favorites.filter((item) => item !== id));
-        } else {
-            setFavorites([...favorites, id]);
-        }
-    };
 
     // Filter and sort products
     const filteredProducts = products

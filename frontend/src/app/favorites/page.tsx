@@ -11,89 +11,27 @@ import {
     ArrowRight,
     ArrowLeft,
     MapPin,
-    ShoppingBag,
     Menu,
     X,
     Package,
 } from "lucide-react";
-
-// PRODUCT TYPE
-type Product = {
-    id: number;
-    name: string;
-    category: string;
-    price: number;
-    condition: string;
-    status: string;
-    seller: string;
-    image: string;
-};
-
-// TEMPORARY FAVORITE PRODUCTS
-const initialFavorites: Product[] = [
-    {
-        id: 1,
-        name: "HP Laptop (i5, 8GB RAM)",
-        category: "Laptops",
-        price: 22000,
-        condition: "Like New",
-        status: "Available",
-        seller: "Rahul Patel",
-        image:
-            "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=700&q=85",
-    },
-    {
-        id: 2,
-        name: "Engineering Books Set",
-        category: "Books",
-        price: 1200,
-        condition: "Good",
-        status: "Available",
-        seller: "Amit Shah",
-        image:
-            "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=700&q=85",
-    },
-    {
-        id: 3,
-        name: "Wireless Headphones",
-        category: "Accessories",
-        price: 2499,
-        condition: "Reserved",
-        seller: "Priya Mehta",
-        image:
-            "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700&q=85",
-    },
-    {
-        id: 6,
-        name: "Classic Study Books",
-        category: "Books",
-        price: 650,
-        condition: "Used",
-        status: "Available",
-        seller: "Neha Shah",
-        image:
-            "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=700&q=85",
-    },
-];
+import { useFavorites } from "@/hooks/useFavorites";
 
 export default function FavoritesPage() {
-    const [favorites, setFavorites] =
-        useState<Product[]>(initialFavorites);
+    const {
+        favorites,
+        loadingFavorites,
+        favoritesError,
+        removeFavorite,
+    } = useFavorites();
 
     const [search, setSearch] = useState("");
     const [mobileMenu, setMobileMenu] = useState(false);
 
-    // REMOVE FAVORITE
-    const removeFavorite = (id: number) => {
-        setFavorites(
-            favorites.filter((product) => product.id !== id)
-        );
-    };
-
     // FILTER FAVORITES
     const filteredFavorites = favorites.filter((product) => {
         return (
-            product.name.toLowerCase().includes(search.toLowerCase()) ||
+            product.title.toLowerCase().includes(search.toLowerCase()) ||
             product.category.toLowerCase().includes(search.toLowerCase())
         );
     });
@@ -279,25 +217,43 @@ export default function FavoritesPage() {
                 </div>
 
                 {/* PRODUCT GRID */}
-                {filteredFavorites.length > 0 ? (
+                {favoritesError && (
+                    <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-600">
+                        {favoritesError}
+                    </div>
+                )}
+
+                {loadingFavorites ? (
+                    <div className="flex min-h-[350px] flex-col items-center justify-center rounded-3xl border border-gray-100 bg-white px-5 py-12 text-center">
+                        <p className="text-sm font-semibold text-gray-500">
+                            Loading favorites...
+                        </p>
+                    </div>
+                ) : filteredFavorites.length > 0 ? (
 
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 
                         {filteredFavorites.map((product) => (
 
                             <article
-                                key={product.id}
+                                key={product._id}
                                 className="group min-w-0 overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-xl"
                             >
 
                                 {/* PRODUCT IMAGE */}
                                 <div className="relative h-56 w-full overflow-hidden bg-gray-100">
 
-                                    <img
-                                        src={product.image}
-                                        alt={product.name}
-                                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                                    />
+                                    {product.image ? (
+                                        <img
+                                            src={product.image}
+                                            alt={product.title}
+                                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                        />
+                                    ) : (
+                                        <div className="flex h-full w-full items-center justify-center text-gray-300">
+                                            <Package size={40} />
+                                        </div>
+                                    )}
 
                                     <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-black">
                                         {product.status}
@@ -305,8 +261,8 @@ export default function FavoritesPage() {
 
                                     {/* REMOVE FAVORITE */}
                                     <button
-                                        onClick={() => removeFavorite(product.id)}
-                                        aria-label={`Remove ${product.name} from favorites`}
+                                        onClick={() => removeFavorite(product._id)}
+                                        aria-label={`Remove ${product.title} from favorites`}
                                         className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-md transition hover:scale-110 hover:bg-red-50"
                                     >
                                         <Heart
@@ -332,7 +288,7 @@ export default function FavoritesPage() {
                                     </div>
 
                                     <h3 className="mt-3 break-words text-base font-bold">
-                                        {product.name}
+                                        {product.title}
                                     </h3>
 
                                     <p className="mt-3 text-2xl font-black">
@@ -348,7 +304,7 @@ export default function FavoritesPage() {
                                             </p>
 
                                             <p className="truncate text-xs font-semibold">
-                                                {product.seller}
+                                                {product.sellerName}
                                             </p>
                                         </div>
 
@@ -363,14 +319,14 @@ export default function FavoritesPage() {
                                     <div className="mt-5 flex gap-2">
 
                                         <Link
-                                            href={`/products/${product.id}`}
+                                            href={`/products/${product._id}`}
                                             className="flex flex-1 items-center justify-center rounded-xl bg-black px-3 py-3.5 text-xs font-bold text-white transition hover:bg-gray-800"
                                         >
                                             View Details
                                         </Link>
 
                                         <button
-                                            onClick={() => removeFavorite(product.id)}
+                                            onClick={() => removeFavorite(product._id)}
                                             aria-label="Remove from favorites"
                                             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                                         >

@@ -26,6 +26,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useFavorites } from "@/hooks/useFavorites";
 import type { Product } from "@/types/product";
 
 const categories = [
@@ -113,7 +114,7 @@ function SectionHeading({
 
 export default function Home() {
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const { favoriteIds: favorites, toggleFavorite } = useFavorites();
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
 
@@ -134,14 +135,6 @@ export default function Home() {
 
     fetchLatestProducts();
   }, []);
-
-  const toggleFavorite = (id: string) => {
-    setFavorites((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id]
-    );
-  };
 
   return (
     <main className="min-h-screen overflow-hidden bg-white text-black">
@@ -188,7 +181,7 @@ export default function Home() {
           </nav>
 
           <div className="hidden items-center gap-5 md:flex">
-            <Link href="/products" aria-label="Explore products">
+            <Link href="/favorites" aria-label="View favorites">
               <Heart size={22} />
             </Link>
             <Link

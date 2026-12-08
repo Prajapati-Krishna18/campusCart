@@ -17,6 +17,7 @@ import {
     User,
     X,
 } from "lucide-react";
+import { useFavorites } from "@/hooks/useFavorites";
 import type { Product } from "@/types/product";
 
 // PRODUCT DETAILS COMPONENT
@@ -28,7 +29,7 @@ function ProductDetailsContent() {
     const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
     const [isFetching, setIsFetching] = useState(Boolean(id));
 
-    const [favorite, setFavorite] = useState(false);
+    const { isFavorite, toggleFavorite } = useFavorites();
     const [showEnquiry, setShowEnquiry] = useState(false);
     const [buyerName, setBuyerName] = useState("");
     const [buyerEmail, setBuyerEmail] = useState("");
@@ -97,6 +98,7 @@ function ProductDetailsContent() {
     }, [id]);
 
     const loading = Boolean(id) && isFetching;
+    const favorite = product ? isFavorite(product._id) : false;
 
     // Handle enquiry form
     const handleEnquiry = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -282,7 +284,7 @@ function ProductDetailsContent() {
                         </span>
 
                         <button
-                            onClick={() => setFavorite(!favorite)}
+                            onClick={() => toggleFavorite(product._id)}
                             aria-label="Toggle favorite"
                             className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-lg transition hover:scale-110"
                         >
@@ -408,7 +410,7 @@ function ProductDetailsContent() {
                         </button>
 
                         <button
-                            onClick={() => setFavorite(!favorite)}
+                            onClick={() => toggleFavorite(product._id)}
                             className="flex items-center justify-center gap-2 rounded-xl border border-black px-5 py-4 text-sm font-bold transition hover:bg-black hover:text-white"
                         >
                             <Heart
