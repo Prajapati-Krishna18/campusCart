@@ -28,6 +28,7 @@ export default function DashboardPage() {
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [sellerName, setSellerName] = useState("Student Seller");
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("All");
     const [mobileMenu, setMobileMenu] = useState(false);
@@ -41,26 +42,54 @@ export default function DashboardPage() {
         useState<string | null>(null);
 
     useEffect(() => {
+        let cancelled = false;
+
         async function fetchProducts() {
+            const savedEmail =
+                typeof window !== "undefined"
+                    ? window.localStorage.getItem("campuscart_seller_email") || ""
+                    : "";
+            const savedName =
+                typeof window !== "undefined"
+                    ? window.localStorage.getItem("campuscart_seller_name") || ""
+                    : "";
+
+            const url = savedEmail
+                ? `/api/products?sellerEmail=${encodeURIComponent(savedEmail)}`
+                : "/api/products";
+
             try {
-                const response = await fetch("/api/products");
+                const response = await fetch(url);
                 const data = await response.json();
 
                 if (!response.ok) {
                     throw new Error(data.error || "Failed to load products");
                 }
 
-                setProducts(data.products || []);
+                if (!cancelled) {
+                    if (savedName) {
+                        setSellerName(savedName);
+                    }
+                    setProducts(data.products || []);
+                }
             } catch (err) {
-                setError(
-                    err instanceof Error ? err.message : "Failed to load products"
-                );
+                if (!cancelled) {
+                    setError(
+                        err instanceof Error ? err.message : "Failed to load products"
+                    );
+                }
             } finally {
-                setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         }
 
         fetchProducts();
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // DASHBOARD COUNTS
@@ -106,9 +135,11 @@ export default function DashboardPage() {
                 },
                 body: JSON.stringify({
                     title: editingProduct.title,
+                    description: editingProduct.description,
                     category: editingProduct.category,
                     price: editingProduct.price,
                     condition: editingProduct.condition,
+                    image: editingProduct.image,
                     status: editingProduct.status,
                 }),
             });
@@ -346,11 +377,11 @@ export default function DashboardPage() {
 
                         <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black text-sm font-bold text-white">
-                                R
+                                {sellerName.charAt(0).toUpperCase()}
                             </div>
 
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-bold">Rahul Patel</p>
+                                <p className="truncate text-sm font-bold">{sellerName}</p>
                                 <p className="text-xs text-gray-400">Student Seller</p>
                             </div>
                         </div>
@@ -393,7 +424,7 @@ export default function DashboardPage() {
                             </p>
 
                             <h2 className="mt-3 text-2xl font-black sm:text-3xl">
-                                Welcome back, Rahul!
+                                Welcome back, {sellerName.split(" ")[0]}!
                             </h2>
 
                             <p className="mt-3 max-w-lg text-sm leading-6 text-gray-400">
@@ -403,7 +434,7 @@ export default function DashboardPage() {
                         </div>
 
                         <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-2xl font-black">
-                            R
+                            {sellerName.charAt(0).toUpperCase()}
                         </div>
                     </div>
 
@@ -836,6 +867,44 @@ export default function DashboardPage() {
                                     <option value="Good">Good</option>
                                     <option value="Used">Used</option>
                                 </select>
+                            </div>
+
+                            <div>
+                                <label className="mb-2 block text-sm font-bold">
+                                    Description
+                                </label>
+
+                                <textarea
+                                    rows={3}
+                                    required
+                                    value={editingProduct.description}
+                                    onChange={(e) =>
+                                        setEditingProduct({
+                                            ...editingProduct,
+                                            description: e.target.value,
+                                        })
+                                    }
+                                    className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-black"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-2 block text-sm font-bold">
+                                    Image URL
+                                </label>
+
+                                <input
+                                    type="url"
+                                    value={editingProduct.image}
+                                    onChange={(e) =>
+                                        setEditingProduct({
+                                            ...editingProduct,
+                                            image: e.target.value,
+                                        })
+                                    }
+                                    placeholder="https://example.com/product-image.jpg"
+                                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-black"
+                                />
                             </div>
 
                             <div>

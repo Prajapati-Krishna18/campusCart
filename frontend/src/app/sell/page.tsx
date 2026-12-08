@@ -83,6 +83,17 @@ export default function SellPage() {
                 throw new Error(data.error || "Failed to publish listing");
             }
 
+            if (typeof window !== "undefined") {
+                window.localStorage.setItem(
+                    "campuscart_seller_name",
+                    formData.seller.trim()
+                );
+                window.localStorage.setItem(
+                    "campuscart_seller_email",
+                    formData.sellerEmail.trim().toLowerCase()
+                );
+            }
+
             setSubmitted(true);
         } catch (err) {
             setError(

@@ -5,11 +5,16 @@ import Product from "@/models/Product";
 const ALLOWED_CONDITIONS = ["Like New", "Good", "Used"] as const;
 const ALLOWED_STATUSES = ["Available", "Reserved", "Sold"] as const;
 
-// GET /api/products - Get all products
-export async function GET() {
+// GET /api/products - Get all products (optionally filtered by sellerEmail)
+export async function GET(request: Request) {
   try {
     await connectDB();
-    const products = await Product.find().sort({ createdAt: -1 });
+
+    const { searchParams } = new URL(request.url);
+    const sellerEmail = searchParams.get("sellerEmail")?.trim().toLowerCase();
+    const filter = sellerEmail ? { sellerEmail } : {};
+
+    const products = await Product.find(filter).sort({ createdAt: -1 });
 
     return NextResponse.json({ products }, { status: 200 });
   } catch (error) {
