@@ -13,7 +13,6 @@ import {
   Headphones,
   Heart,
   Laptop,
-  Leaf,
   Menu,
   Package,
   Recycle,
@@ -598,7 +597,7 @@ export default function Home() {
               </h2>
               <p className="mt-4 max-w-[500px] text-sm leading-7 text-gray-400 sm:text-base">
                 Turn your unused books, gadgets and other essentials into
-                someone else's next favourite find.
+                someone else&apos;s next favourite find.
               </p>
             </div>
 

@@ -506,7 +506,7 @@ export default function ProductsPage() {
                             </h3>
 
                             <p className="mt-2 max-w-sm text-sm leading-6 text-gray-500">
-                                We couldn't find products matching your search or filters.
+                                We couldn&apos;t find products matching your search or filters.
                                 Try another category or search term.
                             </p>
 
@@ -526,7 +526,7 @@ export default function ProductsPage() {
                 <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-black p-7 text-center text-white sm:p-10 lg:flex-row lg:p-12 lg:text-left">
                     <div className="min-w-0">
                         <h2 className="text-2xl font-black leading-tight sm:text-3xl">
-                            Have Something You Don't Need?
+                            Have Something You Don&apos;t Need?
                         </h2>
 
                         <p className="mt-3 text-sm leading-6 text-gray-400">
