@@ -1,25 +1,29 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
 import connectDB from "@/lib/db";
-import { isPositivePrice, isValidEmail, isValidImageUrl } from "@/lib/validation";
+import { isPositivePrice, isValidImageUrl } from "@/lib/validation";
 import Enquiry from "@/models/Enquiry";
 import Favorite from "@/models/Favorite";
-import Product from "@/models/Product";
+import Product, { type IProduct } from "@/models/Product";
+import type { AuthUser } from "@/types/user";
 
 const ALLOWED_CONDITIONS = ["Like New", "Good", "Used"] as const;
 const ALLOWED_STATUSES = ["Available", "Reserved", "Sold"] as const;
-const REQUIRED_TEXT_FIELDS = [
-  "title",
-  "description",
-  "category",
-  "sellerName",
-] as const;
+const REQUIRED_TEXT_FIELDS = ["title", "description", "category"] as const;
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-// GET /api/products/[id] - Get one product by ID
+function isProductOwner(product: IProduct, user: AuthUser): boolean {
+  if (product.sellerId) {
+    return product.sellerId.toString() === user._id;
+  }
+  return product.sellerEmail.toLowerCase() === user.email.toLowerCase();
+}
+
+// GET /api/products/[id] - Get one product by ID (public)
 export async function GET(_request: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
@@ -51,9 +55,24 @@ export async function GET(_request: Request, { params }: RouteContext) {
   }
 }
 
-// PUT /api/products/[id] - Update a product by ID
+// PUT /api/products/[id] - Update a product by ID (owning seller only)
 export async function PUT(request: Request, { params }: RouteContext) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      );
+    }
+
+    if (user.role !== "seller") {
+      return NextResponse.json(
+        { error: "Only seller accounts can update products" },
+        { status: 403 }
+      );
+    }
+
     const { id } = await params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -70,6 +89,23 @@ export async function PUT(request: Request, { params }: RouteContext) {
       return NextResponse.json(
         { error: "Invalid JSON request body" },
         { status: 400 }
+      );
+    }
+
+    await connectDB();
+
+    const existingProduct = await Product.findById(id);
+    if (!existingProduct) {
+      return NextResponse.json(
+        { error: "Product not found" },
+        { status: 404 }
+      );
+    }
+
+    if (!isProductOwner(existingProduct, user)) {
+      return NextResponse.json(
+        { error: "You are not authorized to edit another seller's product" },
+        { status: 403 }
       );
     }
 
@@ -139,18 +175,6 @@ export async function PUT(request: Request, { params }: RouteContext) {
       updates.image = image;
     }
 
-    if (body.sellerEmail !== undefined) {
-      const sellerEmail =
-        typeof body.sellerEmail === "string" ? body.sellerEmail.trim() : "";
-      if (!sellerEmail || !isValidEmail(sellerEmail)) {
-        return NextResponse.json(
-          { error: "Please enter a valid seller email address" },
-          { status: 400 }
-        );
-      }
-      updates.sellerEmail = sellerEmail;
-    }
-
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: "No valid fields provided for update" },
@@ -158,19 +182,10 @@ export async function PUT(request: Request, { params }: RouteContext) {
       );
     }
 
-    await connectDB();
-
     const product = await Product.findByIdAndUpdate(id, updates, {
       returnDocument: "after",
       runValidators: true,
     });
-
-    if (!product) {
-      return NextResponse.json(
-        { error: "Product not found" },
-        { status: 404 }
-      );
-    }
 
     return NextResponse.json(
       { message: "Product updated successfully", product },
@@ -190,9 +205,24 @@ export async function PUT(request: Request, { params }: RouteContext) {
   }
 }
 
-// DELETE /api/products/[id] - Delete a product by ID
+// DELETE /api/products/[id] - Delete a product by ID (owning seller only)
 export async function DELETE(_request: Request, { params }: RouteContext) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      );
+    }
+
+    if (user.role !== "seller") {
+      return NextResponse.json(
+        { error: "Only seller accounts can delete products" },
+        { status: 403 }
+      );
+    }
+
     const { id } = await params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -203,18 +233,27 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
     }
 
     await connectDB();
-    const product = await Product.findByIdAndDelete(id);
 
-    if (!product) {
+    const existingProduct = await Product.findById(id);
+    if (!existingProduct) {
       return NextResponse.json(
         { error: "Product not found" },
         { status: 404 }
       );
     }
 
+    if (!isProductOwner(existingProduct, user)) {
+      return NextResponse.json(
+        { error: "You are not authorized to delete another seller's product" },
+        { status: 403 }
+      );
+    }
+
+    await Product.findByIdAndDelete(id);
+
     await Promise.all([
-      Favorite.deleteMany({ productId: product._id }),
-      Enquiry.deleteMany({ productId: product._id }),
+      Favorite.deleteMany({ productId: existingProduct._id }),
+      Enquiry.deleteMany({ productId: existingProduct._id }),
     ]);
 
     return NextResponse.json(

@@ -7,6 +7,7 @@ export interface IProduct extends Document {
   category: string;
   condition: "Like New" | "Good" | "Used";
   image: string;
+  sellerId?: mongoose.Types.ObjectId;
   sellerName: string;
   sellerEmail: string;
   status: "Available" | "Reserved" | "Sold";
@@ -48,6 +49,10 @@ const ProductSchema = new Schema<IProduct>({
     type: String,
     trim: true,
     default: "",
+  },
+  sellerId: {
+    type: Schema.Types.ObjectId,
+    ref: "User",
   },
   sellerName: {
     type: String,

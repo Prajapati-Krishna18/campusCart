@@ -1,20 +1,41 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
 import connectDB from "@/lib/db";
-import { isPositivePrice, isValidEmail, isValidImageUrl } from "@/lib/validation";
+import {
+  isPositivePrice,
+  isValidImageUrl,
+} from "@/lib/validation";
 import Product from "@/models/Product";
 
 const ALLOWED_CONDITIONS = ["Like New", "Good", "Used"] as const;
 const ALLOWED_STATUSES = ["Available", "Reserved", "Sold"] as const;
 
-// GET /api/products - Get all products (optionally filtered by sellerEmail)
+// GET /api/products - Get all products (public) or seller's own products (?mine=true)
 export async function GET(request: Request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const mine = searchParams.get("mine") === "true";
+    const sellerEmail = searchParams.get("sellerEmail")?.trim().toLowerCase();
+
     await connectDB();
 
-    const { searchParams } = new URL(request.url);
-    const sellerEmail = searchParams.get("sellerEmail")?.trim().toLowerCase();
-    const filter = sellerEmail ? { sellerEmail } : {};
+    if (mine) {
+      const user = await getCurrentUser();
+      if (!user) {
+        return NextResponse.json(
+          { error: "Authentication required" },
+          { status: 401 }
+        );
+      }
 
+      const products = await Product.find({
+        $or: [{ sellerId: user._id }, { sellerEmail: user.email }],
+      }).sort({ createdAt: -1 });
+
+      return NextResponse.json({ products }, { status: 200 });
+    }
+
+    const filter = sellerEmail ? { sellerEmail } : {};
     const products = await Product.find(filter).sort({ createdAt: -1 });
 
     return NextResponse.json({ products }, { status: 200 });
@@ -27,9 +48,24 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/products - Add a new product
+// POST /api/products - Add a new product (authenticated sellers only)
 export async function POST(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Please log in to publish a product" },
+        { status: 401 }
+      );
+    }
+
+    if (user.role !== "seller") {
+      return NextResponse.json(
+        { error: "Only seller accounts can list products" },
+        { status: 403 }
+      );
+    }
+
     let body: Record<string, unknown>;
     try {
       body = await request.json();
@@ -47,35 +83,17 @@ export async function POST(request: Request) {
       typeof body.category === "string" ? body.category.trim() : "";
     const condition =
       typeof body.condition === "string" ? body.condition.trim() : "";
-    const sellerName =
-      typeof body.sellerName === "string" ? body.sellerName.trim() : "";
-    const sellerEmail =
-      typeof body.sellerEmail === "string" ? body.sellerEmail.trim() : "";
     const image = typeof body.image === "string" ? body.image.trim() : "";
     const status =
       typeof body.status === "string" ? body.status.trim() : "Available";
     const price = Number(body.price);
 
-    if (
-      !title ||
-      !description ||
-      !category ||
-      !condition ||
-      !sellerName ||
-      !sellerEmail
-    ) {
+    if (!title || !description || !category || !condition) {
       return NextResponse.json(
         {
           error:
-            "title, description, category, condition, price, sellerName, and sellerEmail are required",
+            "title, description, category, condition, and price are required",
         },
-        { status: 400 }
-      );
-    }
-
-    if (!isValidEmail(sellerEmail)) {
-      return NextResponse.json(
-        { error: "Please enter a valid seller email address" },
         { status: 400 }
       );
     }
@@ -123,8 +141,9 @@ export async function POST(request: Request) {
       category,
       condition: condition as (typeof ALLOWED_CONDITIONS)[number],
       image,
-      sellerName,
-      sellerEmail,
+      sellerId: user._id,
+      sellerName: user.fullName,
+      sellerEmail: user.email,
       status: status as (typeof ALLOWED_STATUSES)[number],
     });
 

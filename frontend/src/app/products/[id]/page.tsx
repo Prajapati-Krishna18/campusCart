@@ -17,6 +17,7 @@ import {
     User,
     X,
 } from "lucide-react";
+import NavbarAuth from "@/components/NavbarAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import { isValidEmail } from "@/lib/validation";
 import type { Product } from "@/types/product";
@@ -240,12 +241,15 @@ function ProductDetailsContent() {
                         </Link>
                     </nav>
 
-                    <Link
-                        href="/sell"
-                        className="rounded-full bg-black px-4 py-3 text-xs font-bold text-white sm:px-5 sm:text-sm"
-                    >
-                        + Sell Item
-                    </Link>
+                    <div className="flex items-center gap-3">
+                        <NavbarAuth />
+                        <Link
+                            href="/sell"
+                            className="rounded-full bg-black px-4 py-3 text-xs font-bold text-white sm:px-5 sm:text-sm"
+                        >
+                            + Sell Item
+                        </Link>
+                    </div>
                 </div>
             </header>
 

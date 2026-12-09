@@ -16,6 +16,7 @@ import {
     ShoppingCart,
     Menu,
 } from "lucide-react";
+import NavbarAuth from "@/components/NavbarAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import type { Product } from "@/types/product";
 
@@ -141,7 +142,8 @@ function ProductsPageContent() {
                         </Link>
                     </nav>
 
-                    <div className="hidden md:block">
+                    <div className="hidden items-center gap-3 md:flex">
+                        <NavbarAuth />
                         <Link
                             href="/sell"
                             className="flex items-center gap-2 rounded-full bg-black px-5 py-3 text-sm font-bold text-white transition hover:bg-gray-800"
@@ -165,6 +167,7 @@ function ProductsPageContent() {
                             ["Home", "/"],
                             ["Explore", "/products"],
                             ["Sell Item", "/sell"],
+                            ["Favorites", "/favorites"],
                             ["Dashboard", "/dashboard"],
                         ].map(([name, href]) => (
                             <Link
@@ -176,6 +179,10 @@ function ProductsPageContent() {
                                 {name}
                             </Link>
                         ))}
+                        <NavbarAuth
+                            variant="mobile"
+                            onAction={() => setMobileMenu(false)}
+                        />
                     </nav>
                 )}
             </header>

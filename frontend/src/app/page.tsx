@@ -25,6 +25,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import NavbarAuth from "@/components/NavbarAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import type { Product } from "@/types/product";
 
@@ -179,10 +180,11 @@ export default function Home() {
             </a>
           </nav>
 
-          <div className="hidden items-center gap-5 md:flex">
+          <div className="hidden items-center gap-4 md:flex">
             <Link href="/favorites" aria-label="View favorites">
               <Heart size={22} />
             </Link>
+            <NavbarAuth />
             <Link
               href="/sell"
               className="flex items-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-bold text-white transition hover:bg-gray-800"
@@ -207,6 +209,7 @@ export default function Home() {
               ["Home", "/"],
               ["Explore", "/products"],
               ["Sell Item", "/sell"],
+              ["Favorites", "/favorites"],
               ["Dashboard", "/dashboard"],
             ].map(([name, href]) => (
               <Link
@@ -218,6 +221,10 @@ export default function Home() {
                 {name}
               </Link>
             ))}
+            <NavbarAuth
+              variant="mobile"
+              onAction={() => setMobileMenu(false)}
+            />
           </nav>
         )}
       </header>

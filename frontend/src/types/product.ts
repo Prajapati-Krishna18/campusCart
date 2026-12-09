@@ -6,6 +6,7 @@ export interface Product {
   category: string;
   condition: "Like New" | "Good" | "Used";
   image: string;
+  sellerId?: string;
   sellerName: string;
   sellerEmail: string;
   status: "Available" | "Reserved" | "Sold";

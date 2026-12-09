@@ -20,9 +20,12 @@ import {
     FileText,
     ShieldCheck,
 } from "lucide-react";
-import { isPositivePrice, isValidEmail, isValidImageUrl } from "@/lib/validation";
+import NavbarAuth from "@/components/NavbarAuth";
+import { useAuth } from "@/hooks/useAuth";
+import { isPositivePrice, isValidImageUrl } from "@/lib/validation";
 
 export default function SellPage() {
+    const { user, loadingAuth } = useAuth();
     const [formData, setFormData] = useState({
         name: "",
         description: "",
@@ -30,8 +33,6 @@ export default function SellPage() {
         price: "",
         condition: "",
         image: "",
-        seller: "",
-        sellerEmail: "",
         location: "",
     });
 
@@ -59,13 +60,16 @@ export default function SellPage() {
         e.preventDefault();
         setError("");
 
+        if (!user || user.role !== "seller") {
+            setError("Please log in with a seller account to publish a listing.");
+            return;
+        }
+
         if (
             !formData.name.trim() ||
             !formData.category.trim() ||
             !formData.condition.trim() ||
-            !formData.description.trim() ||
-            !formData.seller.trim() ||
-            !formData.sellerEmail.trim()
+            !formData.description.trim()
         ) {
             setError("Please fill in all required fields.");
             return;
@@ -73,11 +77,6 @@ export default function SellPage() {
 
         if (!isPositivePrice(formData.price)) {
             setError("Please enter a valid positive price greater than 0.");
-            return;
-        }
-
-        if (!isValidEmail(formData.sellerEmail)) {
-            setError("Please enter a valid seller email address.");
             return;
         }
 
@@ -101,8 +100,6 @@ export default function SellPage() {
                     price: Number(formData.price),
                     condition: formData.condition,
                     image: formData.image,
-                    sellerName: formData.seller,
-                    sellerEmail: formData.sellerEmail,
                 }),
             });
 
@@ -110,17 +107,6 @@ export default function SellPage() {
 
             if (!response.ok) {
                 throw new Error(data.error || "Failed to publish listing");
-            }
-
-            if (typeof window !== "undefined") {
-                window.localStorage.setItem(
-                    "campuscart_seller_name",
-                    formData.seller.trim()
-                );
-                window.localStorage.setItem(
-                    "campuscart_seller_email",
-                    formData.sellerEmail.trim().toLowerCase()
-                );
             }
 
             setSubmitted(true);
@@ -142,8 +128,6 @@ export default function SellPage() {
             price: "",
             condition: "",
             image: "",
-            seller: "",
-            sellerEmail: "",
             location: "",
         });
 
@@ -192,6 +176,8 @@ export default function SellPage() {
                         </Link>
                     </nav>
 
+                    <NavbarAuth />
+
                     <button
                         onClick={() => setMobileMenu(!mobileMenu)}
                         className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-gray-100 md:hidden"
@@ -218,6 +204,10 @@ export default function SellPage() {
                                 {name}
                             </Link>
                         ))}
+                        <NavbarAuth
+                            variant="mobile"
+                            onAction={() => setMobileMenu(false)}
+                        />
                     </nav>
                 )}
             </header>
@@ -273,7 +263,61 @@ export default function SellPage() {
                         </div>
                     </div>
 
-                    {submitted ? (
+                    {loadingAuth ? (
+                        <div className="flex min-h-[300px] items-center justify-center">
+                            <p className="text-sm font-semibold text-gray-500">
+                                Checking seller session...
+                            </p>
+                        </div>
+                    ) : !user ? (
+                        <div className="flex min-h-[340px] flex-col items-center justify-center px-3 text-center">
+                            <h2 className="text-2xl font-black">
+                                Seller Login Required
+                            </h2>
+                            <p className="mt-3 max-w-md text-sm leading-7 text-gray-500">
+                                Please log in or create a seller account to publish items on
+                                CampusCart.
+                            </p>
+                            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                                <Link
+                                    href="/login?redirect=/sell"
+                                    className="rounded-xl bg-black px-6 py-3.5 text-sm font-bold text-white hover:bg-gray-800"
+                                >
+                                    Log In
+                                </Link>
+                                <Link
+                                    href="/signup"
+                                    className="rounded-xl border border-black px-6 py-3.5 text-sm font-bold hover:bg-gray-100"
+                                >
+                                    Create Seller Account
+                                </Link>
+                            </div>
+                        </div>
+                    ) : user.role !== "seller" ? (
+                        <div className="flex min-h-[340px] flex-col items-center justify-center px-3 text-center">
+                            <h2 className="text-2xl font-black">
+                                Seller Account Required
+                            </h2>
+                            <p className="mt-3 max-w-md text-sm leading-7 text-gray-500">
+                                You are currently signed in as a Buyer ({user.email}). Sign up
+                                or log in with a Seller account to list products.
+                            </p>
+                            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                                <Link
+                                    href="/products"
+                                    className="rounded-xl bg-black px-6 py-3.5 text-sm font-bold text-white hover:bg-gray-800"
+                                >
+                                    Browse Products
+                                </Link>
+                                <Link
+                                    href="/signup"
+                                    className="rounded-xl border border-black px-6 py-3.5 text-sm font-bold hover:bg-gray-100"
+                                >
+                                    Register as Seller
+                                </Link>
+                            </div>
+                        </div>
+                    ) : submitted ? (
                         /* SUCCESS MESSAGE */
                         <div className="flex min-h-[400px] flex-col items-center justify-center px-3 text-center">
 
@@ -495,12 +539,9 @@ export default function SellPage() {
 
                                         <input
                                             type="text"
-                                            name="seller"
-                                            value={formData.seller}
-                                            onChange={handleChange}
-                                            placeholder="Enter your name"
-                                            required
-                                            className="w-full rounded-xl border border-gray-200 px-4 py-3.5 text-sm outline-none focus:border-black"
+                                            value={user.fullName}
+                                            readOnly
+                                            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm text-gray-700 outline-none"
                                         />
                                     </div>
 
@@ -512,12 +553,9 @@ export default function SellPage() {
 
                                         <input
                                             type="email"
-                                            name="sellerEmail"
-                                            value={formData.sellerEmail}
-                                            onChange={handleChange}
-                                            placeholder="Enter your email address"
-                                            required
-                                            className="w-full rounded-xl border border-gray-200 px-4 py-3.5 text-sm outline-none focus:border-black"
+                                            value={user.email}
+                                            readOnly
+                                            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm text-gray-700 outline-none"
                                         />
                                     </div>
 

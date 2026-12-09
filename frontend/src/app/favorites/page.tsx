@@ -15,6 +15,7 @@ import {
     X,
     Package,
 } from "lucide-react";
+import NavbarAuth from "@/components/NavbarAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 
 export default function FavoritesPage() {
@@ -90,6 +91,8 @@ export default function FavoritesPage() {
                         </Link>
                     </nav>
 
+                    <NavbarAuth />
+
                     <button
                         onClick={() => setMobileMenu(!mobileMenu)}
                         className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-gray-100 md:hidden"
@@ -117,6 +120,10 @@ export default function FavoritesPage() {
                                 {name}
                             </Link>
                         ))}
+                        <NavbarAuth
+                            variant="mobile"
+                            onAction={() => setMobileMenu(false)}
+                        />
                     </nav>
                 )}
             </header>

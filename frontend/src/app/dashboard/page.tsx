@@ -24,16 +24,18 @@ import {
     MessageCircle,
     Heart,
 } from "lucide-react";
+import NavbarAuth from "@/components/NavbarAuth";
+import { useAuth } from "@/hooks/useAuth";
 import { isPositivePrice, isValidImageUrl } from "@/lib/validation";
 import type { Product } from "@/types/product";
 
 export default function DashboardPage() {
+    const { user, loadingAuth } = useAuth();
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [editError, setEditError] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
-    const [sellerName, setSellerName] = useState("Student Seller");
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("All");
     const [mobileMenu, setMobileMenu] = useState(false);
@@ -47,25 +49,22 @@ export default function DashboardPage() {
     const [deleteProductId, setDeleteProductId] =
         useState<string | null>(null);
 
+    const sellerName = user?.fullName || "Student Seller";
+
     useEffect(() => {
+        if (loadingAuth) {
+            return;
+        }
+
+        if (!user || user.role !== "seller") {
+            return;
+        }
+
         let cancelled = false;
 
         async function fetchProducts() {
-            const savedEmail =
-                typeof window !== "undefined"
-                    ? window.localStorage.getItem("campuscart_seller_email") || ""
-                    : "";
-            const savedName =
-                typeof window !== "undefined"
-                    ? window.localStorage.getItem("campuscart_seller_name") || ""
-                    : "";
-
-            const url = savedEmail
-                ? `/api/products?sellerEmail=${encodeURIComponent(savedEmail)}`
-                : "/api/products";
-
             try {
-                const response = await fetch(url);
+                const response = await fetch("/api/products?mine=true");
                 const data = await response.json();
 
                 if (!response.ok) {
@@ -73,9 +72,6 @@ export default function DashboardPage() {
                 }
 
                 if (!cancelled) {
-                    if (savedName) {
-                        setSellerName(savedName);
-                    }
                     setProducts(data.products || []);
                 }
             } catch (err) {
@@ -96,7 +92,7 @@ export default function DashboardPage() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [loadingAuth, user]);
 
     // DASHBOARD COUNTS
     const totalProducts = products.length;
@@ -310,7 +306,8 @@ export default function DashboardPage() {
                         </Link>
                     </nav>
 
-                    <div className="hidden sm:block">
+                    <div className="hidden items-center gap-3 sm:flex">
+                        <NavbarAuth />
                         <Link
                             href="/sell"
                             className="flex items-center gap-2 rounded-full bg-black px-5 py-3 text-sm font-bold text-white hover:bg-gray-800"
@@ -335,6 +332,8 @@ export default function DashboardPage() {
                             ["Home", "/"],
                             ["Explore", "/products"],
                             ["Sell", "/sell"],
+                            ["Enquiries", "/enquiries"],
+                            ["Favorites", "/favorites"],
                             ["Dashboard", "/dashboard"],
                         ].map(([name, href]) => (
                             <Link
@@ -346,6 +345,11 @@ export default function DashboardPage() {
                                 {name}
                             </Link>
                         ))}
+
+                        <NavbarAuth
+                            variant="mobile"
+                            onAction={() => setMobileMenu(false)}
+                        />
 
                         <Link
                             href="/sell"
@@ -360,6 +364,65 @@ export default function DashboardPage() {
             </header>
 
             {/* DASHBOARD CONTENT */}
+            {loadingAuth ? (
+                <div className="flex min-h-[60vh] items-center justify-center px-4">
+                    <p className="text-sm font-semibold text-gray-500">
+                        Checking seller session...
+                    </p>
+                </div>
+            ) : !user ? (
+                <div className="mx-auto flex min-h-[65vh] max-w-lg flex-col items-center justify-center px-4 text-center">
+                    <div className="w-full rounded-3xl border border-gray-100 bg-white p-8 shadow-sm">
+                        <h1 className="text-2xl font-black">
+                            Seller Login Required
+                        </h1>
+                        <p className="mt-3 text-sm leading-6 text-gray-500">
+                            Log in with your seller account to view your listings, edit
+                            details, and track sales.
+                        </p>
+                        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                            <Link
+                                href="/login?redirect=/dashboard"
+                                className="rounded-xl bg-black px-6 py-3.5 text-sm font-bold text-white hover:bg-gray-800"
+                            >
+                                Log In
+                            </Link>
+                            <Link
+                                href="/signup"
+                                className="rounded-xl border border-black px-6 py-3.5 text-sm font-bold hover:bg-gray-100"
+                            >
+                                Create Seller Account
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            ) : user.role !== "seller" ? (
+                <div className="mx-auto flex min-h-[65vh] max-w-lg flex-col items-center justify-center px-4 text-center">
+                    <div className="w-full rounded-3xl border border-gray-100 bg-white p-8 shadow-sm">
+                        <h1 className="text-2xl font-black">
+                            Seller Account Required
+                        </h1>
+                        <p className="mt-3 text-sm leading-6 text-gray-500">
+                            You are signed in as a Buyer ({user.email}). Register or log
+                            in with a Seller account to manage listings.
+                        </p>
+                        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                            <Link
+                                href="/products"
+                                className="rounded-xl bg-black px-6 py-3.5 text-sm font-bold text-white hover:bg-gray-800"
+                            >
+                                Explore Products
+                            </Link>
+                            <Link
+                                href="/signup"
+                                className="rounded-xl border border-black px-6 py-3.5 text-sm font-bold hover:bg-gray-100"
+                            >
+                                Register as Seller
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            ) : (
             <div className="mx-auto grid max-w-[1500px] grid-cols-1 gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[230px_minmax(0,1fr)] lg:px-12 lg:py-10">
 
                 {/* SIDEBAR */}
@@ -819,6 +882,7 @@ export default function DashboardPage() {
 
                 </div>
             </div>
+            )}
 
             {/* EDIT PRODUCT MODAL */}
             {editingProduct && (

@@ -21,6 +21,7 @@ import {
     Check,
     Inbox,
 } from "lucide-react";
+import NavbarAuth from "@/components/NavbarAuth";
 import type { Enquiry } from "@/types/enquiry";
 
 function formatStatusLabel(status: Enquiry["status"]) {
@@ -283,6 +284,8 @@ export default function EnquiriesPage() {
                         </Link>
                     </nav>
 
+                    <NavbarAuth />
+
                     <button
                         onClick={() => setMobileMenu(!mobileMenu)}
                         aria-label="Toggle menu"
@@ -311,6 +314,10 @@ export default function EnquiriesPage() {
                                 {name}
                             </Link>
                         ))}
+                        <NavbarAuth
+                            variant="mobile"
+                            onAction={() => setMobileMenu(false)}
+                        />
                     </nav>
                 )}
             </header>
