@@ -17,8 +17,6 @@ export async function GET(request: Request) {
     const mine = searchParams.get("mine") === "true";
     const sellerEmail = searchParams.get("sellerEmail")?.trim().toLowerCase();
 
-    await connectDB();
-
     if (mine) {
       const user = await getCurrentUser();
       if (!user) {
@@ -28,12 +26,16 @@ export async function GET(request: Request) {
         );
       }
 
+      await connectDB();
+
       const products = await Product.find({
         $or: [{ sellerId: user._id }, { sellerEmail: user.email }],
       }).sort({ createdAt: -1 });
 
       return NextResponse.json({ products }, { status: 200 });
     }
+
+    await connectDB();
 
     const filter = sellerEmail ? { sellerEmail } : {};
     const products = await Product.find(filter).sort({ createdAt: -1 });

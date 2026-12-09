@@ -17,6 +17,7 @@ import {
     Menu,
 } from "lucide-react";
 import NavbarAuth from "@/components/NavbarAuth";
+import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import type { Product } from "@/types/product";
 
@@ -48,6 +49,7 @@ function ProductsPageContent() {
     const [category, setCategory] = useState(initialCategory);
     const [condition, setCondition] = useState("All");
     const [sort, setSort] = useState("newest");
+    const { user } = useAuth();
     const { favoriteIds: favorites, toggleFavorite } = useFavorites();
     const [showFilters, setShowFilters] = useState(false);
     const [mobileMenu, setMobileMenu] = useState(false);
@@ -446,8 +448,14 @@ function ProductsPageContent() {
 
                                         <button
                                             onClick={() => toggleFavorite(product._id)}
+                                            disabled={!user}
+                                            title={
+                                                user
+                                                    ? "Toggle favorite"
+                                                    : "Log in to add favorites"
+                                            }
                                             aria-label="Toggle favorite"
-                                            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md transition hover:scale-110"
+                                            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md transition hover:scale-110 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
                                         >
                                             <Heart
                                                 size={18}

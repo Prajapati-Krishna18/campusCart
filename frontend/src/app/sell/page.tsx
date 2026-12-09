@@ -2,7 +2,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
     ShoppingCart,
     ArrowLeft,
@@ -25,6 +26,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isPositivePrice, isValidImageUrl } from "@/lib/validation";
 
 export default function SellPage() {
+    const router = useRouter();
     const { user, loadingAuth } = useAuth();
     const [formData, setFormData] = useState({
         name: "",
@@ -40,6 +42,12 @@ export default function SellPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
     const [mobileMenu, setMobileMenu] = useState(false);
+
+    useEffect(() => {
+        if (!loadingAuth && !user) {
+            router.replace("/login?redirect=/sell");
+        }
+    }, [loadingAuth, router, user]);
 
     // Update form values
     const handleChange = (
@@ -134,6 +142,16 @@ export default function SellPage() {
         setError("");
         setSubmitted(false);
     };
+
+    if (loadingAuth || !user) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-[#fafafa]">
+                <p className="text-sm font-semibold text-gray-500">
+                    {loadingAuth ? "Checking session..." : "Redirecting to login..."}
+                </p>
+            </div>
+        );
+    }
 
     return (
         <main className="min-h-screen w-full overflow-x-clip bg-[#fafafa] text-black">

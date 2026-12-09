@@ -18,6 +18,7 @@ import {
     X,
 } from "lucide-react";
 import NavbarAuth from "@/components/NavbarAuth";
+import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import { isValidEmail } from "@/lib/validation";
 import type { Product } from "@/types/product";
@@ -31,6 +32,7 @@ function ProductDetailsContent() {
     const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
     const [isFetching, setIsFetching] = useState(Boolean(id));
 
+    const { user } = useAuth();
     const { isFavorite, toggleFavorite } = useFavorites();
     const [showEnquiry, setShowEnquiry] = useState(false);
     const [buyerName, setBuyerName] = useState("");
@@ -298,8 +300,14 @@ function ProductDetailsContent() {
 
                         <button
                             onClick={() => toggleFavorite(product._id)}
+                            disabled={!user}
+                            title={
+                                user
+                                    ? "Toggle favorite"
+                                    : "Log in to add favorites"
+                            }
                             aria-label="Toggle favorite"
-                            className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-lg transition hover:scale-110"
+                            className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-lg transition hover:scale-110 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
                         >
                             <Heart
                                 size={21}
@@ -407,36 +415,44 @@ function ProductDetailsContent() {
                     <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                         <button
                             onClick={() => {
+                                if (!user) return;
                                 setShowEnquiry(!showEnquiry);
                                 setSubmitted(false);
                             }}
-                            disabled={product.status !== "Available"}
+                            disabled={!user || product.status !== "Available"}
                             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-black px-5 py-4 text-sm font-bold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-400"
                         >
                             <MessageCircle size={19} />
 
-                            {product.status === "Available"
-                                ? "Send Enquiry"
-                                : product.status === "Sold"
-                                    ? "Item Sold"
-                                    : "Currently Reserved"}
+                            {!user
+                                ? "Log in to Send Enquiry"
+                                : product.status === "Available"
+                                    ? "Send Enquiry"
+                                    : product.status === "Sold"
+                                        ? "Item Sold"
+                                        : "Currently Reserved"}
                         </button>
 
                         <button
                             onClick={() => toggleFavorite(product._id)}
-                            className="flex items-center justify-center gap-2 rounded-xl border border-black px-5 py-4 text-sm font-bold transition hover:bg-black hover:text-white"
+                            disabled={!user}
+                            className="flex items-center justify-center gap-2 rounded-xl border border-black px-5 py-4 text-sm font-bold transition hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent disabled:hover:text-gray-400"
                         >
                             <Heart
                                 size={19}
                                 fill={favorite ? "currentColor" : "none"}
                             />
 
-                            {favorite ? "Saved" : "Add to Favorites"}
+                            {!user
+                                ? "Log in to Save"
+                                : favorite
+                                    ? "Saved"
+                                    : "Add to Favorites"}
                         </button>
                     </div>
 
                     {/* ENQUIRY FORM */}
-                    {showEnquiry && product.status === "Available" && (
+                    {user && showEnquiry && product.status === "Available" && (
                         <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-5">
                             <div className="flex items-center justify-between gap-3">
                                 <h3 className="text-lg font-black">Contact Seller</h3>

@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
     ShoppingCart,
@@ -30,6 +31,7 @@ import { isPositivePrice, isValidImageUrl } from "@/lib/validation";
 import type { Product } from "@/types/product";
 
 export default function DashboardPage() {
+    const router = useRouter();
     const { user, loadingAuth } = useAuth();
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
@@ -52,11 +54,12 @@ export default function DashboardPage() {
     const sellerName = user?.fullName || "Student Seller";
 
     useEffect(() => {
-        if (loadingAuth) {
+        if (!loadingAuth && !user) {
+            router.replace("/login?redirect=/dashboard");
             return;
         }
 
-        if (!user || user.role !== "seller") {
+        if (loadingAuth || !user || user.role !== "seller") {
             return;
         }
 
@@ -92,7 +95,7 @@ export default function DashboardPage() {
         return () => {
             cancelled = true;
         };
-    }, [loadingAuth, user]);
+    }, [loadingAuth, router, user]);
 
     // DASHBOARD COUNTS
     const totalProducts = products.length;
@@ -258,6 +261,16 @@ export default function DashboardPage() {
             setUpdatingId(null);
         }
     };
+
+    if (loadingAuth || !user) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-[#fafafa]">
+                <p className="text-sm font-semibold text-gray-500">
+                    {loadingAuth ? "Checking session..." : "Redirecting to login..."}
+                </p>
+            </div>
+        );
+    }
 
     return (
         <main className="min-h-screen w-full overflow-x-clip bg-[#fafafa] text-black">

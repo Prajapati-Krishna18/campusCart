@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
     ShoppingCart,
@@ -22,6 +23,7 @@ import {
     Inbox,
 } from "lucide-react";
 import NavbarAuth from "@/components/NavbarAuth";
+import { useAuth } from "@/hooks/useAuth";
 import type { Enquiry } from "@/types/enquiry";
 
 function formatStatusLabel(status: Enquiry["status"]) {
@@ -40,6 +42,8 @@ function formatEnquiryDate(dateString: string) {
 }
 
 export default function EnquiriesPage() {
+    const router = useRouter();
+    const { user, loadingAuth } = useAuth();
     const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -58,20 +62,21 @@ export default function EnquiriesPage() {
     const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
+        if (!loadingAuth && !user) {
+            router.replace("/login?redirect=/enquiries");
+        }
+    }, [loadingAuth, router, user]);
+
+    useEffect(() => {
+        if (loadingAuth || !user) {
+            return;
+        }
+
         let cancelled = false;
 
         async function fetchEnquiries() {
-            const savedEmail =
-                typeof window !== "undefined"
-                    ? window.localStorage.getItem("campuscart_seller_email") || ""
-                    : "";
-
-            const url = savedEmail
-                ? `/api/enquiries?sellerEmail=${encodeURIComponent(savedEmail)}`
-                : "/api/enquiries";
-
             try {
-                const response = await fetch(url);
+                const response = await fetch("/api/enquiries");
                 const data = await response.json();
 
                 if (!response.ok) {
@@ -99,7 +104,17 @@ export default function EnquiriesPage() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [loadingAuth, user]);
+
+    if (loadingAuth || !user) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-[#fafafa]">
+                <p className="text-sm font-semibold text-gray-500">
+                    {loadingAuth ? "Checking session..." : "Redirecting to login..."}
+                </p>
+            </div>
+        );
+    }
 
     const isUnread = (item: Enquiry) =>
         item.status === "pending" && !readIds.includes(item._id);

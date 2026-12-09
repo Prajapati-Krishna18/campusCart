@@ -2,7 +2,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
     ShoppingCart,
     Heart,
@@ -16,9 +17,12 @@ import {
     Package,
 } from "lucide-react";
 import NavbarAuth from "@/components/NavbarAuth";
+import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 
 export default function FavoritesPage() {
+    const router = useRouter();
+    const { user, loadingAuth } = useAuth();
     const {
         favorites,
         loadingFavorites,
@@ -28,6 +32,22 @@ export default function FavoritesPage() {
 
     const [search, setSearch] = useState("");
     const [mobileMenu, setMobileMenu] = useState(false);
+
+    useEffect(() => {
+        if (!loadingAuth && !user) {
+            router.replace("/login?redirect=/favorites");
+        }
+    }, [loadingAuth, router, user]);
+
+    if (loadingAuth || !user) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-[#fafafa]">
+                <p className="text-sm font-semibold text-gray-500">
+                    {loadingAuth ? "Checking session..." : "Redirecting to login..."}
+                </p>
+            </div>
+        );
+    }
 
     // FILTER FAVORITES
     const filteredFavorites = favorites.filter((product) => {

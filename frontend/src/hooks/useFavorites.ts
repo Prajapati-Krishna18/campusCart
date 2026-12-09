@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import type { Product } from "@/types/product";
 
 const CLIENT_ID_STORAGE_KEY = "campuscart_client_id";
@@ -21,15 +22,29 @@ function getClientId(): string {
 }
 
 export function useFavorites() {
+  const { user, loadingAuth } = useAuth();
   const [favorites, setFavorites] = useState<Product[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [loadingFavorites, setLoadingFavorites] = useState(true);
   const [favoritesError, setFavoritesError] = useState("");
 
   useEffect(() => {
+    if (loadingAuth) {
+      return;
+    }
+
     let cancelled = false;
 
     async function loadFavorites() {
+      if (!user) {
+        if (!cancelled) {
+          setFavorites([]);
+          setFavoriteIds([]);
+          setLoadingFavorites(false);
+        }
+        return;
+      }
+
       const clientId = getClientId();
       if (!clientId) {
         if (!cancelled) {
@@ -70,41 +85,48 @@ export function useFavorites() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadingAuth, user]);
 
   const isFavorite = useCallback(
-    (productId: string) => favoriteIds.includes(productId),
-    [favoriteIds]
+    (productId: string) => Boolean(user) && favoriteIds.includes(productId),
+    [favoriteIds, user]
   );
 
-  const removeFavorite = useCallback(async (productId: string) => {
-    const clientId = getClientId();
-    if (!clientId) return;
+  const removeFavorite = useCallback(
+    async (productId: string) => {
+      if (!user) return;
 
-    setFavoritesError("");
+      const clientId = getClientId();
+      if (!clientId) return;
 
-    try {
-      const response = await fetch(
-        `/api/favorites?clientId=${encodeURIComponent(clientId)}&productId=${encodeURIComponent(productId)}`,
-        { method: "DELETE" }
-      );
+      setFavoritesError("");
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to remove favorite");
+      try {
+        const response = await fetch(
+          `/api/favorites?clientId=${encodeURIComponent(clientId)}&productId=${encodeURIComponent(productId)}`,
+          { method: "DELETE" }
+        );
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Failed to remove favorite");
+        }
+
+        setFavoriteIds((prev) => prev.filter((id) => id !== productId));
+        setFavorites((prev) => prev.filter((item) => item._id !== productId));
+      } catch (err) {
+        setFavoritesError(
+          err instanceof Error ? err.message : "Failed to remove favorite"
+        );
       }
-
-      setFavoriteIds((prev) => prev.filter((id) => id !== productId));
-      setFavorites((prev) => prev.filter((item) => item._id !== productId));
-    } catch (err) {
-      setFavoritesError(
-        err instanceof Error ? err.message : "Failed to remove favorite"
-      );
-    }
-  }, []);
+    },
+    [user]
+  );
 
   const toggleFavorite = useCallback(
     async (productId: string) => {
+      if (!user) return;
+
       const clientId = getClientId();
       if (!clientId) return;
 
@@ -145,7 +167,7 @@ export function useFavorites() {
         );
       }
     },
-    [favoriteIds, removeFavorite]
+    [favoriteIds, removeFavorite, user]
   );
 
   return {
